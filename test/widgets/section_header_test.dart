@@ -24,5 +24,38 @@ void main() {
       expect(find.text('Packing Categories'), findsOneWidget);
       expect(find.text('View all'), findsOneWidget);
     });
+
+    testWidgets('renders title cleanly without trailing widget and invokes trailing tap', (
+      tester,
+    ) async {
+      var tapped = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: const Scaffold(
+            body: SectionHeader(title: 'Upcoming'),
+          ),
+        ),
+      );
+      expect(find.text('Upcoming'), findsOneWidget);
+      expect(find.byType(TextButton), findsNothing);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme(),
+          home: Scaffold(
+            body: SectionHeader(
+              title: 'Overview',
+              trailing: TextButton(
+                onPressed: () => tapped = true,
+                child: const Text('Stats'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Stats'));
+      expect(tapped, isTrue);
+    });
   });
 }
