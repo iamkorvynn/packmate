@@ -53,5 +53,39 @@ void main() {
       final remaining = await listDao.getForTrip(trip.id!);
       expect(remaining.map((l) => l.name), ['Backpack']);
     });
+
+    test('getById returns null for unknown id and empty trip returns empty list', () async {
+      expect(await listDao.getById(404), isNull);
+      expect(await listDao.getForTrip(404), isEmpty);
+      expect(await listDao.delete(404), 0);
+    });
+
+    test('update throws ArgumentError when packing list has no id', () async {
+      final unsaved = PackingList(tripId: 1, name: 'No ID');
+      await expectLater(listDao.update(unsaved), throwsArgumentError);
+    });
+
+    test('isolates lists between different trips', () async {
+      final tripA = await tripDao.insert(
+        Trip(
+          name: 'Trip A',
+          destination: 'Rome',
+          startDate: DateTime(2026, 12, 10),
+        ),
+      );
+      final tripB = await tripDao.insert(
+        Trip(
+          name: 'Trip B',
+          destination: 'Paris',
+          startDate: DateTime(2026, 12, 12),
+        ),
+      );
+
+      await listDao.insert(PackingList(tripId: tripA.id!, name: 'Bag A'));
+      await listDao.insert(PackingList(tripId: tripB.id!, name: 'Bag B'));
+
+      expect((await listDao.getForTrip(tripA.id!)).map((l) => l.name), ['Bag A']);
+      expect((await listDao.getForTrip(tripB.id!)).map((l) => l.name), ['Bag B']);
+    });
   });
 }
