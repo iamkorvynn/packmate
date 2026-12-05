@@ -208,5 +208,68 @@ void main() {
       expect(updated?.name, 'Wool Socks');
       expect(updated?.quantity, 2);
     });
+
+    testWidgets('hides delete button when adding and deletes after confirmation when editing', (
+      tester,
+    ) async {
+      late PackingItem existing;
+      await tester.runAsync(() async {
+        await seedTrip();
+        existing = await controller.addPackingItem(
+          PackingItem(
+            listId: lists.first.id!,
+            tripId: tripId,
+            name: 'Travel Pillow',
+            category: PackingCategory.other,
+          ),
+        );
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: AddEditPackingItemScreen(
+            controller: controller,
+            tripId: tripId,
+            lists: lists,
+            initialListId: lists.first.id!,
+          ),
+        ),
+      );
+      expect(find.byKey(const Key('delete_item_button')), findsNothing);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: AddEditPackingItemScreen(
+            controller: controller,
+            tripId: tripId,
+            lists: lists,
+            initialListId: lists.first.id!,
+            existingItem: existing,
+          ),
+        ),
+      );
+
+      expect(find.byKey(const Key('delete_item_button')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('delete_item_button')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Delete item?'), findsOneWidget);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(controller.trips.first.progress.totalCount, 1);
+
+      await tester.tap(find.byKey(const Key('delete_item_button')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Delete'));
+      await _settleUntil(
+        tester,
+        () => controller.trips.first.progress.totalCount == 0,
+      );
+      expect(controller.trips.first.progress.totalCount, 0);
+    });
   });
 }
