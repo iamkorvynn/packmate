@@ -147,5 +147,88 @@ void main() {
       expect(scheduler.scheduled, isEmpty);
       expect((await service.loadSettings()).remindersEnabled, isFalse);
     });
+
+    test('updateSettings reschedules only future trips across mixed dates', () async {
+      final now = DateTime(2026, 12, 5, 8, 0);
+      final pastTrip = await tripDao.insert(
+        Trip(
+          name: 'Past',
+          destination: 'Milan',
+          startDate: DateTime(2026, 12, 1),
+        ),
+      );
+      final futureTrip = await tripDao.insert(
+        Trip(
+          name: 'Future',
+          destination: 'Nice',
+          startDate: DateTime(2026, 12, 20),
+        ),
+      );
+
+      await service.updateSettings(
+        const AppSettings(
+          remindersEnabled: true,
+          reminderLeadDays: 7,
+          eveningBeforeReminderEnabled: true,
+        ),
+        now: now,
+      );
+
+      expect(
+        scheduler.scheduled.containsKey(
+          ReminderService.leadNotificationId(pastTrip.id!),
+        ),
+        isFalse,
+      );
+      expect(
+        scheduler.scheduled[ReminderService.leadNotificationId(futureTrip.id!)],
+        DateTime(2026, 12, 13, 9, 0),
+      );
+      expect(
+        scheduler.scheduled[
+            ReminderService.eveningNotificationId(futureTrip.id!)],
+        DateTime(2026, 12, 19, 19, 0),
+      );
+    });
+
+    test('toggling eveningBeforeReminderEnabled preserves lead-time schedule', () async {
+      final now = DateTime(2026, 12, 1, 8, 0);
+      final trip = await tripDao.insert(
+        Trip(
+          name: 'Prague',
+          destination: 'Czechia',
+          startDate: DateTime(2026, 12, 15),
+        ),
+      );
+
+      await service.updateSettings(
+        const AppSettings(
+          remindersEnabled: true,
+          reminderLeadDays: 3,
+          eveningBeforeReminderEnabled: true,
+        ),
+        now: now,
+      );
+      expect(scheduler.scheduled.length, 2);
+
+      await service.updateSettings(
+        const AppSettings(
+          remindersEnabled: true,
+          reminderLeadDays: 3,
+          eveningBeforeReminderEnabled: false,
+        ),
+        now: now,
+      );
+      expect(
+        scheduler.scheduled.keys,
+        [ReminderService.leadNotificationId(trip.id!)],
+      );
+    });
+
+    test('clearAllData cancels reminders even when no trips exist', () async {
+      await service.clearAllData();
+      expect(scheduler.cancelAllCount, 1);
+      expect(await service.loadSettings(), const AppSettings());
+    });
   });
 }

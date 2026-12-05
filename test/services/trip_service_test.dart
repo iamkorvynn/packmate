@@ -3,6 +3,7 @@ import 'package:packmate/database/database_helper.dart';
 import 'package:packmate/database/packing_list_dao.dart';
 import 'package:packmate/database/settings_dao.dart';
 import 'package:packmate/database/trip_dao.dart';
+import 'package:packmate/models/app_settings.dart';
 import 'package:packmate/models/travel_mode.dart';
 import 'package:packmate/models/trip.dart';
 import 'package:packmate/models/trip_status.dart';
@@ -296,6 +297,74 @@ void main() {
         now: now,
       );
       expect(desc.map((t) => t.name), ['Road 2', 'Road 1']);
+    });
+
+    test('createTrip rejects blank destination', () async {
+      await expectLater(
+        service.createTrip(
+          Trip(
+            name: 'Valid Name',
+            destination: '   ',
+            startDate: DateTime(2026, 12, 10),
+          ),
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('createTrip skips scheduling reminders when settings disable them', () async {
+      await settingsDao.save(const AppSettings(remindersEnabled: false));
+      final now = DateTime(2026, 12, 5, 8, 0);
+      await service.createTrip(
+        Trip(
+          name: 'Quiet Trip',
+          destination: 'Lisbon',
+          startDate: DateTime(2026, 12, 15),
+        ),
+        now: now,
+      );
+      expect(scheduler.scheduled, isEmpty);
+    });
+
+    test('updateTrip preserves createdAt while updating updatedAt', () async {
+      final t1 = DateTime(2026, 12, 1, 9, 0);
+      final t2 = DateTime(2026, 12, 3, 15, 0);
+      final created = await service.createTrip(
+        Trip(
+          name: 'Original',
+          destination: 'Bern',
+          startDate: DateTime(2026, 12, 20),
+        ),
+        now: t1,
+      );
+      final updated = await service.updateTrip(
+        created.copyWith(name: 'Updated'),
+        now: t2,
+      );
+      expect(updated.createdAt, t1);
+      expect(updated.updatedAt, t2);
+      final reloaded = await service.getTripById(created.id!);
+      expect(reloaded?.name, 'Updated');
+      expect(reloaded?.updatedAt, t2);
+    });
+
+    test('getUpcomingTrips includes trips starting today and exactly at window end', () async {
+      final now = DateTime(2026, 12, 5, 11, 0);
+      await service.createTrip(
+        Trip(name: 'Today', destination: 'A', startDate: DateTime(2026, 12, 5)),
+        now: now,
+      );
+      await service.createTrip(
+        Trip(name: 'Day 7', destination: 'B', startDate: DateTime(2026, 12, 12)),
+        now: now,
+      );
+      await service.createTrip(
+        Trip(name: 'Day 8', destination: 'C', startDate: DateTime(2026, 12, 13)),
+        now: now,
+      );
+
+      final upcoming7 = await service.getUpcomingTrips(7, now: now);
+      expect(upcoming7.map((t) => t.name), ['Today', 'Day 7']);
     });
   });
 }

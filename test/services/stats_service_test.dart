@@ -224,5 +224,101 @@ void main() {
       expect(counts[TripStatus.ongoing], 1);
       expect(counts[TripStatus.upcoming], 2);
     });
+
+    test('normalizes destination whitespace and casing when counting most visited', () async {
+      final now = DateTime(2026, 12, 5);
+      await tripDao.insert(
+        Trip(name: 'T1', destination: '  Paris ', startDate: DateTime(2026, 12, 10)),
+      );
+      await tripDao.insert(
+        Trip(name: 'T2', destination: 'paris', startDate: DateTime(2026, 12, 18)),
+      );
+      await tripDao.insert(
+        Trip(name: 'T3', destination: 'London', startDate: DateTime(2026, 12, 24)),
+      );
+
+      final stats = await service.computeStats(now: now);
+      expect(stats.mostVisitedDestination, 'Paris');
+      expect(stats.mostVisitedDestinationCount, 2);
+    });
+
+    test('countByStatus returns zero counts for empty trip list', () {
+      final counts = StatsService.countByStatus(const [], now: DateTime(2026, 12, 5));
+      expect(counts[TripStatus.past], 0);
+      expect(counts[TripStatus.ongoing], 0);
+      expect(counts[TripStatus.upcoming], 0);
+    });
+
+    test('aggregates packed items across multiple lists on the same trip', () async {
+      final now = DateTime(2026, 12, 5);
+      final trip = await tripDao.insert(
+        Trip(name: 'Multi', destination: 'Rome', startDate: DateTime(2026, 12, 12)),
+      );
+      final listA = await listDao.insert(PackingList(tripId: trip.id!, name: 'Carry-on'));
+      final listB = await listDao.insert(PackingList(tripId: trip.id!, name: 'Checked'));
+
+      await itemDao.insertBatch([
+        PackingItem(
+          listId: listA.id!,
+          tripId: trip.id!,
+          name: 'Passport',
+          category: PackingCategory.documents,
+          isPacked: true,
+        ),
+        PackingItem(
+          listId: listB.id!,
+          tripId: trip.id!,
+          name: 'Boots',
+          category: PackingCategory.clothes,
+          isPacked: true,
+        ),
+        PackingItem(
+          listId: listB.id!,
+          tripId: trip.id!,
+          name: 'Charger',
+          category: PackingCategory.tech,
+          isPacked: false,
+        ),
+      ]);
+
+      final stats = await service.computeStats(now: now);
+      expect(stats.totalItems, 3);
+      expect(stats.totalItemsPacked, 2);
+      expect(stats.overallCompletionPercent, 67);
+    });
+
+    test('reports 100% completion across multiple trips and categories', () async {
+      final now = DateTime(2026, 12, 5);
+      final t1 = await tripDao.insert(
+        Trip(name: 'T1', destination: 'Oslo', startDate: DateTime(2026, 12, 10)),
+      );
+      final t2 = await tripDao.insert(
+        Trip(name: 'T2', destination: 'Oslo', startDate: DateTime(2026, 12, 20)),
+      );
+      final l1 = await listDao.insert(PackingList(tripId: t1.id!, name: 'Main'));
+      final l2 = await listDao.insert(PackingList(tripId: t2.id!, name: 'Main'));
+
+      await itemDao.insertBatch([
+        PackingItem(
+          listId: l1.id!,
+          tripId: t1.id!,
+          name: 'First Aid',
+          category: PackingCategory.medicines,
+          isPacked: true,
+        ),
+        PackingItem(
+          listId: l2.id!,
+          tripId: t2.id!,
+          name: 'Trail Mix',
+          category: PackingCategory.foodAndSnacks,
+          isPacked: true,
+        ),
+      ]);
+
+      final stats = await service.computeStats(now: now);
+      expect(stats.overallCompletionPercent, 100);
+      expect(stats.itemsPackedByCategory[PackingCategory.medicines], 1);
+      expect(stats.itemsPackedByCategory[PackingCategory.foodAndSnacks], 1);
+    });
   });
 }
