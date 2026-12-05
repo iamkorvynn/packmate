@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:packmate/database/database_helper.dart';
+import 'package:packmate/models/app_settings.dart';
 import 'package:packmate/models/trip.dart';
 import 'package:packmate/screens/settings_screen.dart';
 import 'package:packmate/services/app_controller.dart';
@@ -145,6 +146,99 @@ void main() {
 
       expect(controller.trips, isEmpty);
       expect(scheduler.cancelAllCalls, greaterThanOrEqualTo(1));
+    });
+
+    testWidgets('disables lead dropdown and evening switch when reminders are off', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await controller.initialize();
+        await controller.updateSettings(
+          const AppSettings(remindersEnabled: false),
+        );
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: SettingsScreen(controller: controller),
+        ),
+      );
+
+      final dropdown = tester.widget<DropdownButton<int>>(
+        find.byKey(const Key('lead_days_dropdown')),
+      );
+      expect(dropdown.onChanged, isNull);
+
+      final eveningSwitch = tester.widget<SwitchListTile>(
+        find.byKey(const Key('evening_reminder_switch')),
+      );
+      expect(eveningSwitch.onChanged, isNull);
+    });
+
+    testWidgets('displays all supported lead time labels and saves 1 day / 2 weeks', (
+      tester,
+    ) async {
+      await tester.runAsync(() => controller.initialize());
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: SettingsScreen(controller: controller),
+        ),
+      );
+
+      await tester.tap(find.byKey(const Key('lead_days_dropdown')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('1 day before'), findsWidgets);
+      expect(find.text('2 days before'), findsWidgets);
+      expect(find.text('3 days before'), findsWidgets);
+      expect(find.text('5 days before'), findsWidgets);
+      expect(find.text('1 week before'), findsWidgets);
+      expect(find.text('2 weeks before'), findsWidgets);
+
+      await tester.tap(find.text('2 weeks before').last);
+      await _settleUntil(
+        tester,
+        () => controller.settings.reminderLeadDays == 14,
+      );
+      expect(controller.settings.reminderLeadDays, 14);
+    });
+
+    testWidgets('clear all data shows snackbar and restores default settings', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await controller.initialize();
+        await controller.updateSettings(
+          const AppSettings(
+            remindersEnabled: false,
+            reminderLeadDays: 7,
+          ),
+        );
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: SettingsScreen(controller: controller),
+        ),
+      );
+
+      await tester.tap(find.byKey(const Key('clear_all_data_tile')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Clear Everything'));
+      await _settleUntil(
+        tester,
+        () => controller.settings == const AppSettings(),
+      );
+      await tester.pump();
+
+      expect(find.text('All local PackMate data cleared.'), findsOneWidget);
+      expect(controller.settings, const AppSettings());
     });
   });
 }
