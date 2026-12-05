@@ -64,5 +64,30 @@ void main() {
       expect(rows.length, 5);
       expect((await dao.load()).reminderLeadDays, 14);
     });
+
+    test('load parses string true/false values stored in settings table', () async {
+      final db = await dbHelper.database;
+      await db.insert('settings', {
+        'key': AppSettings.keyRemindersEnabled,
+        'value': 'true',
+      });
+      await db.insert('settings', {
+        'key': AppSettings.keyEveningBeforeEnabled,
+        'value': 'false',
+      });
+
+      final loaded = await dao.load();
+      expect(loaded.remindersEnabled, isTrue);
+      expect(loaded.eveningBeforeReminderEnabled, isFalse);
+    });
+
+    test('save persists custom reminderHour and eveningReminderHour accurately', () async {
+      const custom = AppSettings(reminderHour: 6, eveningReminderHour: 22);
+      await dao.save(custom);
+
+      final loaded = await dao.load();
+      expect(loaded.reminderHour, 6);
+      expect(loaded.eveningReminderHour, 22);
+    });
   });
 }

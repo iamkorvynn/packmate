@@ -239,5 +239,57 @@ void main() {
       expect(reloaded?.endDate, isNull);
       expect(reloaded?.durationDays, 1);
     });
+
+    test('queryTrips filters TravelMode.other and ignores whitespace-only queries', () async {
+      await dao.insert(
+        Trip(
+          name: 'Ferry Crossing',
+          destination: 'Dover',
+          startDate: DateTime(2026, 12, 10),
+          travelMode: TravelMode.other,
+        ),
+      );
+      await dao.insert(
+        Trip(
+          name: 'Flight Hop',
+          destination: 'Dublin',
+          startDate: DateTime(2026, 12, 12),
+          travelMode: TravelMode.flight,
+        ),
+      );
+
+      final otherTrips = await dao.queryTrips(
+        query: '   ',
+        travelMode: TravelMode.other,
+      );
+      expect(otherTrips.map((t) => t.name), ['Ferry Crossing']);
+    });
+
+    test('getUpcomingWithinDays returns empty when no trips fall in window', () async {
+      final now = DateTime(2026, 12, 5);
+      await dao.insert(
+        Trip(
+          name: 'Far Future',
+          destination: 'Sydney',
+          startDate: DateTime(2027, 3, 1),
+        ),
+      );
+      expect(await dao.getUpcomingWithinDays(7, now: now), isEmpty);
+      expect(await dao.getUpcomingWithinDays(-1, now: now), isEmpty);
+    });
+
+    test('preserves local calendar start and end dates across UTC persistence', () async {
+      final inserted = await dao.insert(
+        Trip(
+          name: 'New Year',
+          destination: 'Edinburgh',
+          startDate: DateTime(2026, 12, 31),
+          endDate: DateTime(2027, 1, 2),
+        ),
+      );
+      final fetched = await dao.getById(inserted.id!);
+      expect(fetched?.startDate, DateTime(2026, 12, 31));
+      expect(fetched?.endDate, DateTime(2027, 1, 2));
+    });
   });
 }

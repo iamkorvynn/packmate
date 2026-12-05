@@ -87,5 +87,52 @@ void main() {
       expect((await listDao.getForTrip(tripA.id!)).map((l) => l.name), ['Bag A']);
       expect((await listDao.getForTrip(tripB.id!)).map((l) => l.name), ['Bag B']);
     });
+
+    test('getForTrip orders multiple lists by creation order', () async {
+      final trip = await tripDao.insert(
+        Trip(
+          name: 'Ordered Trip',
+          destination: 'Lisbon',
+          startDate: DateTime(2026, 12, 15),
+        ),
+      );
+      final t1 = DateTime(2026, 12, 1, 8, 0);
+      final t2 = DateTime(2026, 12, 1, 9, 0);
+      final t3 = DateTime(2026, 12, 1, 10, 0);
+
+      await listDao.insert(
+        PackingList(tripId: trip.id!, name: 'Third', createdAt: t3, updatedAt: t3),
+      );
+      await listDao.insert(
+        PackingList(tripId: trip.id!, name: 'First', createdAt: t1, updatedAt: t1),
+      );
+      await listDao.insert(
+        PackingList(tripId: trip.id!, name: 'Second', createdAt: t2, updatedAt: t2),
+      );
+
+      final lists = await listDao.getForTrip(trip.id!);
+      expect(lists.map((l) => l.name), ['First', 'Second', 'Third']);
+    });
+
+    test('update modifies updatedAt timestamp and preserves tripId', () async {
+      final trip = await tripDao.insert(
+        Trip(
+          name: 'Berlin',
+          destination: 'Germany',
+          startDate: DateTime(2026, 12, 19),
+        ),
+      );
+      final t1 = DateTime(2026, 12, 1, 8, 0);
+      final t2 = DateTime(2026, 12, 3, 12, 0);
+      final created = await listDao.insert(
+        PackingList(tripId: trip.id!, name: 'Bag', createdAt: t1, updatedAt: t1),
+      );
+      await listDao.update(created.copyWith(name: 'Suitcase', updatedAt: t2));
+
+      final reloaded = await listDao.getById(created.id!);
+      expect(reloaded?.name, 'Suitcase');
+      expect(reloaded?.tripId, trip.id);
+      expect(reloaded?.updatedAt, t2);
+    });
   });
 }

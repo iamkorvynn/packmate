@@ -171,5 +171,21 @@ void main() {
       await uninitialized.close();
       await uninitialized.close();
     });
+
+    test('clearAllData is safe on an empty database and keeps schema usable', () async {
+      await helper.clearAllData();
+      final db = await helper.database;
+      expect(await db.query(DatabaseSchema.tableTrips), isEmpty);
+
+      final id = await db.insert(
+        DatabaseSchema.tableTrips,
+        Trip(
+          name: 'After Clear',
+          destination: 'Nice',
+          startDate: DateTime(2026, 12, 24),
+        ).toMap(),
+      );
+      expect(id, greaterThan(0));
+    });
   });
 }

@@ -7,6 +7,7 @@ import 'package:packmate/models/item_priority.dart';
 import 'package:packmate/models/packing_category.dart';
 import 'package:packmate/models/packing_item.dart';
 import 'package:packmate/models/packing_list.dart';
+import 'package:packmate/models/packing_progress.dart';
 import 'package:packmate/models/trip.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -284,6 +285,83 @@ void main() {
 
       final tripMatches = await itemDao.getForTrip(tripId, query: 'usb');
       expect(tripMatches.map((i) => i.name), ['USB Hub', 'USB Cable']);
+    });
+
+    test('progress queries return PackingProgress.empty when no items exist', () async {
+      expect(await itemDao.getListProgress(listId), PackingProgress.empty);
+      expect(await itemDao.getTripProgress(tripId), PackingProgress.empty);
+      expect(await itemDao.getOverallProgress(), PackingProgress.empty);
+      expect(await itemDao.getAllTripProgressMap(), isEmpty);
+      expect(await itemDao.getPackedCountByCategory(), isEmpty);
+    });
+
+    test('setPacked updates updatedAt timestamp while keeping item metadata', () async {
+      final t1 = DateTime(2026, 12, 1, 8, 0);
+      final t2 = DateTime(2026, 12, 2, 14, 30);
+      final item = await itemDao.insert(
+        PackingItem(
+          listId: listId,
+          tripId: tripId,
+          name: 'Headphones',
+          category: PackingCategory.tech,
+          quantity: 2,
+          priority: ItemPriority.essential,
+          createdAt: t1,
+          updatedAt: t1,
+        ),
+      );
+
+      await itemDao.setPacked(item.id!, true, updatedAt: t2);
+      final reloaded = await itemDao.getById(item.id!);
+      expect(reloaded?.isPacked, isTrue);
+      expect(reloaded?.updatedAt, t2);
+      expect(reloaded?.quantity, 2);
+      expect(reloaded?.priority, ItemPriority.essential);
+    });
+
+    test('getPackedCountByCategory counts packed items across multiple trips', () async {
+      final trip2 = await tripDao.insert(
+        Trip(name: 'Rome', destination: 'Italy', startDate: DateTime(2026, 12, 29)),
+      );
+      final list2 = await listDao.insert(
+        PackingList(tripId: trip2.id!, name: 'Main'),
+      );
+      await itemDao.insertBatch([
+        PackingItem(
+          listId: listId,
+          tripId: tripId,
+          name: 'Aspirin',
+          category: PackingCategory.medicines,
+          isPacked: true,
+        ),
+        PackingItem(
+          listId: list2.id!,
+          tripId: trip2.id!,
+          name: 'Bandages',
+          category: PackingCategory.medicines,
+          isPacked: true,
+        ),
+        PackingItem(
+          listId: list2.id!,
+          tripId: trip2.id!,
+          name: 'Nuts',
+          category: PackingCategory.foodAndSnacks,
+          isPacked: false,
+        ),
+      ]);
+
+      final counts = await itemDao.getPackedCountByCategory();
+      expect(counts[PackingCategory.medicines], 2);
+      expect(counts.containsKey(PackingCategory.foodAndSnacks), isFalse);
+    });
+
+    test('getForTrip returns all items when query is empty', () async {
+      await itemDao.insertBatch([
+        PackingItem(listId: listId, tripId: tripId, name: 'Visa'),
+        PackingItem(listId: listId, tripId: tripId, name: 'Shoes'),
+      ]);
+      final all = await itemDao.getForTrip(tripId);
+      expect(all.map((i) => i.name).toSet(), {'Visa', 'Shoes'});
     });
   });
 }
