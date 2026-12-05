@@ -39,5 +39,34 @@ void main() {
       expect(find.text('Train'), findsOneWidget);
       expect(find.byIcon(Icons.train), findsOneWidget);
     });
+
+    test('travelModeIcon returns distinct icons for every travel mode', () {
+      final icons = TravelMode.values.map(travelModeIcon).toSet();
+      expect(icons.length, TravelMode.values.length);
+      expect(travelModeIcon(TravelMode.flight), Icons.flight_takeoff);
+      expect(travelModeIcon(TravelMode.train), Icons.train);
+      expect(travelModeIcon(TravelMode.road), Icons.directions_car);
+      expect(travelModeIcon(TravelMode.other), Icons.explore);
+    });
+
+    testWidgets('renders all modes in dark theme compact layout', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme(),
+          home: Scaffold(
+            body: Wrap(
+              children: [
+                for (final mode in TravelMode.values)
+                  TravelModeBadge(mode: mode, compact: true),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      for (final mode in TravelMode.values) {
+        expect(find.text(mode.label), findsOneWidget);
+      }
+    });
   });
 }
