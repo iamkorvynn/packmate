@@ -286,5 +286,80 @@ void main() {
       expect(find.text('Open'), findsOneWidget);
       expect(find.text('Trip not found'), findsNothing);
     });
+
+    testWidgets('filters by category and packed state and clears filters', (
+      tester,
+    ) async {
+      late Trip trip;
+      await tester.runAsync(() async {
+        trip = await seedTrip();
+        final lists = await controller.packingService.getListsForTrip(trip.id!);
+        await controller.addPackingItem(
+          PackingItem(
+            listId: lists.first.id!,
+            tripId: trip.id!,
+            name: 'Winter Coat',
+            category: PackingCategory.clothes,
+            isPacked: true,
+          ),
+        );
+        await controller.addPackingItem(
+          PackingItem(
+            listId: lists.first.id!,
+            tripId: trip.id!,
+            name: 'USB Cable',
+            category: PackingCategory.tech,
+            isPacked: false,
+          ),
+        );
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: TripDetailScreen(controller: controller, tripId: trip.id!),
+        ),
+      );
+      await _settleUntil(
+        tester,
+        () => find.byKey(const Key('item_search_field')).evaluate().isNotEmpty,
+      );
+      await tester.drag(find.byType(ListView), const Offset(0, -300));
+      await tester.pump();
+      await _settleUntil(
+        tester,
+        () => find.text('Winter Coat').evaluate().isNotEmpty,
+      );
+
+      // Filter by Packed -> only Winter Coat
+      await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Packed'));
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Packed'));
+      await _settleUntil(
+        tester,
+        () => find.text('USB Cable').evaluate().isEmpty,
+      );
+      expect(find.text('Winter Coat'), findsOneWidget);
+      expect(find.text('USB Cable'), findsNothing);
+
+      // Combine with Tech category -> no matches -> Clear Filters restores both
+      await tester.ensureVisible(find.widgetWithText(FilterChip, 'Tech'));
+      await tester.tap(find.widgetWithText(FilterChip, 'Tech'));
+      await _settleUntil(
+        tester,
+        () => find.text('No matching items').evaluate().isNotEmpty,
+      );
+      expect(find.text('Clear Filters'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Clear Filters'));
+      await tester.tap(find.text('Clear Filters'));
+      await _settleUntil(
+        tester,
+        () =>
+            find.text('Winter Coat').evaluate().isNotEmpty &&
+            find.text('USB Cable').evaluate().isNotEmpty,
+      );
+      expect(find.text('Winter Coat'), findsOneWidget);
+      expect(find.text('USB Cable'), findsOneWidget);
+    });
   });
 }
