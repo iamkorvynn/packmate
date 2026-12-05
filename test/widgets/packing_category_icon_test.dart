@@ -29,5 +29,32 @@ void main() {
         expect(find.byIcon(icon), findsOneWidget);
       }
     });
+
+    test('packingCategoryIcon maps each category to expected Material icon', () {
+      expect(packingCategoryIcon(PackingCategory.clothes), Icons.checkroom);
+      expect(packingCategoryIcon(PackingCategory.toiletries), Icons.soap);
+      expect(packingCategoryIcon(PackingCategory.tech), Icons.devices);
+      expect(packingCategoryIcon(PackingCategory.documents), Icons.badge);
+      expect(packingCategoryIcon(PackingCategory.medicines), Icons.medical_services);
+      expect(packingCategoryIcon(PackingCategory.foodAndSnacks), Icons.fastfood);
+      expect(packingCategoryIcon(PackingCategory.other), Icons.inventory_2);
+    });
+
+    testWidgets('respects custom icon size and dark theme', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme(),
+          home: const Scaffold(
+            body: PackingCategoryIcon(
+              category: PackingCategory.documents,
+              size: 26,
+            ),
+          ),
+        ),
+      );
+
+      final iconWidget = tester.widget<Icon>(find.byIcon(Icons.badge));
+      expect(iconWidget.size, 26);
+    });
   });
 }
