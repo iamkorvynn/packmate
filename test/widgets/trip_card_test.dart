@@ -223,5 +223,106 @@ void main() {
       expect(find.text('Today'), findsOneWidget);
       expect(find.text('· 1 day'), findsOneWidget);
     });
+
+    testWidgets('shows only Edit trip menu item when onDelete is null', (
+      tester,
+    ) async {
+      final summary = TripSummary(
+        trip: Trip(
+          id: 7,
+          name: 'Rome',
+          destination: 'Italy',
+          startDate: DateTime(2026, 12, 10),
+        ),
+        progress: PackingProgress.empty,
+        nextReminder: null,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: Scaffold(
+            body: TripCard(
+              summary: summary,
+              now: DateTime(2026, 12, 5),
+              onEdit: () {},
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Edit trip'), findsOneWidget);
+      expect(find.text('Delete trip'), findsNothing);
+    });
+
+    testWidgets('shows only Delete trip menu item when onEdit is null', (
+      tester,
+    ) async {
+      final summary = TripSummary(
+        trip: Trip(
+          id: 8,
+          name: 'Prague',
+          destination: 'Czechia',
+          startDate: DateTime(2026, 12, 10),
+        ),
+        progress: PackingProgress.empty,
+        nextReminder: null,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: Scaffold(
+            body: TripCard(
+              summary: summary,
+              now: DateTime(2026, 12, 5),
+              onDelete: () {},
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Delete trip'), findsOneWidget);
+      expect(find.text('Edit trip'), findsNothing);
+    });
+
+    testWidgets('renders past trip countdown and Past status badge', (
+      tester,
+    ) async {
+      final summary = TripSummary(
+        trip: Trip(
+          id: 9,
+          name: 'Old Paris',
+          destination: 'France',
+          startDate: DateTime(2026, 11, 20),
+          endDate: DateTime(2026, 11, 23),
+        ),
+        progress: const PackingProgress(packedCount: 4, totalCount: 4),
+        nextReminder: null,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: Scaffold(
+            body: TripCard(
+              summary: summary,
+              now: DateTime(2026, 12, 5),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Past'), findsOneWidget);
+      expect(find.text('12 days ago'), findsOneWidget);
+      expect(find.text('· 4 days'), findsOneWidget);
+      expect(find.byIcon(Icons.more_vert), findsNothing);
+    });
   });
 }

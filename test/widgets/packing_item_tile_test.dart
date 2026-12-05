@@ -138,5 +138,53 @@ void main() {
       expect(find.byTooltip('Edit item'), findsOneWidget);
       expect(find.byTooltip('Delete item'), findsOneWidget);
     });
+
+    testWidgets('Checkbox reflects isPacked boolean state', (tester) async {
+      final packed = PackingItem(
+        id: 5,
+        listId: 1,
+        tripId: 1,
+        name: 'Charger',
+        isPacked: true,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: Scaffold(
+            body: PackingItemTile(item: packed, onToggle: () {}),
+          ),
+        ),
+      );
+
+      expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isTrue);
+    });
+
+    testWidgets('shows edit icon without delete icon when only onEdit is set', (
+      tester,
+    ) async {
+      final item = PackingItem(
+        id: 6,
+        listId: 1,
+        tripId: 1,
+        name: 'Adapter',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: Scaffold(
+            body: PackingItemTile(
+              item: item,
+              onToggle: () {},
+              onEdit: () {},
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byTooltip('Edit item'), findsOneWidget);
+      expect(find.byTooltip('Delete item'), findsNothing);
+    });
   });
 }

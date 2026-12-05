@@ -65,5 +65,29 @@ void main() {
 
       expect(find.text('Ongoing'), findsOneWidget);
     });
+
+    testWidgets('renders all status badges together in dark theme without overflow', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme(),
+          home: const Scaffold(
+            body: Row(
+              children: [
+                TripStatusBadge(status: TripStatus.upcoming),
+                TripStatusBadge(status: TripStatus.ongoing),
+                TripStatusBadge(status: TripStatus.past),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Upcoming'), findsOneWidget);
+      expect(find.text('Ongoing'), findsOneWidget);
+      expect(find.text('Past'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

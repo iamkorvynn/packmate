@@ -96,5 +96,39 @@ void main() {
       expect(bar.minHeight, 14);
       expect(bar.value, 0.25);
     });
+
+    testWidgets('shows 0% ratio when packedCount is 0 of positive total', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: const Scaffold(
+            body: PackingProgressBar(
+              progress: PackingProgress(packedCount: 0, totalCount: 8),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('0/8 packed'), findsOneWidget);
+      expect(find.text('0%'), findsOneWidget);
+    });
+
+    testWidgets('renders partial progress cleanly in dark theme', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme(),
+          home: const Scaffold(
+            body: PackingProgressBar(
+              progress: PackingProgress(packedCount: 2, totalCount: 5),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('2/5 packed'), findsOneWidget);
+      expect(find.text('40%'), findsOneWidget);
+    });
   });
 }

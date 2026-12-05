@@ -84,5 +84,55 @@ void main() {
       await tester.pump();
       expect(packedFilter, PackedFilter.all);
     });
+
+    testWidgets('selects Packed filter segment and invokes callback', (
+      tester,
+    ) async {
+      PackedFilter packedFilter = PackedFilter.all;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) => CategoryFilterBar(
+                selectedCategory: null,
+                onCategoryChanged: (_) {},
+                packedFilter: packedFilter,
+                onPackedFilterChanged: (val) =>
+                    setState(() => packedFilter = val),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Packed'));
+      await tester.pump();
+      expect(packedFilter, PackedFilter.packed);
+      expect(packedFilter.asBool, isTrue);
+    });
+
+    testWidgets('renders selected category chip cleanly in dark theme', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme(),
+          home: Scaffold(
+            body: CategoryFilterBar(
+              selectedCategory: PackingCategory.documents,
+              onCategoryChanged: (_) {},
+              packedFilter: PackedFilter.unpacked,
+              onPackedFilterChanged: (_) {},
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Documents'), findsOneWidget);
+      expect(find.text('Unpacked'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

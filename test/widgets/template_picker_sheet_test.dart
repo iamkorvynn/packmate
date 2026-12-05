@@ -93,5 +93,56 @@ void main() {
       expect(chosen, isNull);
       expect(find.text('Choose a starter template'), findsNothing);
     });
+
+    testWidgets('selects Beach holiday template when tapped', (tester) async {
+      PackingTemplate? chosen;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () {
+                  showModalBottomSheet<void>(
+                    context: context,
+                    builder: (_) => TemplatePickerSheet(
+                      onSelectTemplate: (template) => chosen = template,
+                    ),
+                  );
+                },
+                child: const Text('Open Sheet'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open Sheet'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      await tester.tap(find.text('Beach holiday'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(chosen?.id, 'beach_holiday');
+      expect(chosen?.items, isNotEmpty);
+    });
+
+    testWidgets('renders template picker cleanly in dark theme', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme(),
+          home: Scaffold(
+            body: TemplatePickerSheet(onSelectTemplate: (_) {}),
+          ),
+        ),
+      );
+
+      expect(find.text('Choose a starter template'), findsOneWidget);
+      expect(find.text('Business trip'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }
