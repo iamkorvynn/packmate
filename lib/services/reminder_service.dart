@@ -112,4 +112,31 @@ class ReminderService {
     await _scheduler.cancel(leadNotificationId(tripId));
     await _scheduler.cancel(eveningNotificationId(tripId));
   }
+
+  /// Returns the earliest future reminder for [trip], or null if none apply.
+  TripReminderInfo? nextReminderForTrip(
+    Trip trip,
+    AppSettings settings, {
+    DateTime? now,
+  }) {
+    final reminders = computeRemindersForTrip(trip, settings, now: now);
+    if (reminders.isEmpty) return null;
+    return reminders.first;
+  }
+
+  /// Recomputes and reschedules reminders across all [trips].
+  Future<void> rescheduleAllTrips(
+    List<Trip> trips,
+    AppSettings settings, {
+    DateTime? now,
+  }) async {
+    await _scheduler.cancelAll();
+    if (!settings.remindersEnabled) return;
+    for (final trip in trips) {
+      await syncTripReminders(trip, settings, now: now);
+    }
+  }
+
+  /// Cancels every scheduled notification.
+  Future<void> cancelAllReminders() => _scheduler.cancelAll();
 }
