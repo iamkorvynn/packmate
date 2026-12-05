@@ -1,0 +1,119 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:packmate/database/database_helper.dart';
+import 'package:packmate/models/packing_item.dart';
+import 'package:packmate/models/travel_mode.dart';
+import 'package:packmate/models/trip.dart';
+import 'package:packmate/screens/dashboard_screen.dart';
+import 'package:packmate/services/app_controller.dart';
+import 'package:packmate/services/notification_scheduler.dart';
+import 'package:packmate/theme/app_theme.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+class _FakeScheduler implements NotificationScheduler {
+  @override
+  Future<void> cancel(int id) async {}
+
+  @override
+  Future<void> cancelAll() async {}
+
+  @override
+  Future<void> initialize() async {}
+
+  @override
+  Future<void> schedule({
+    required int id,
+    required String title,
+    required String body,
+    required DateTime scheduledAt,
+    String? payload,
+  }) async {}
+}
+
+void main() {
+  sqfliteFfiInit();
+
+  group('DashboardScreen', () {
+    late DatabaseHelper dbHelper;
+    late AppController controller;
+
+    setUp(() {
+      dbHelper = DatabaseHelper(
+        databaseFactoryOverride: databaseFactoryFfi,
+        pathOverride: inMemoryDatabasePath,
+      );
+      controller = AppController.create(
+        dbHelper: dbHelper,
+        scheduler: _FakeScheduler(),
+        clock: () => DateTime(2026, 12, 5, 9, 0),
+      );
+    });
+
+    tearDown(() async {
+      await dbHelper.close();
+    });
+
+    testWidgets('shows empty state when no upcoming trips exist', (
+      tester,
+    ) async {
+      await tester.runAsync(() => controller.initialize());
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: DashboardScreen(controller: controller),
+        ),
+      );
+
+      expect(find.text('No upcoming trips yet'), findsOneWidget);
+      expect(find.text('Plan Your First Trip'), findsOneWidget);
+    });
+
+    testWidgets('displays next trip summary, countdown, progress, and reminder', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await controller.initialize();
+        final trip = await controller.createTrip(
+          Trip(
+            name: 'Kyoto Winter',
+            destination: 'Kyoto, Japan',
+            startDate: DateTime(2026, 12, 10),
+            travelMode: TravelMode.train,
+          ),
+        );
+        final lists = await controller.packingService.getListsForTrip(trip.id!);
+        await controller.addPackingItem(
+          PackingItem(
+            listId: lists.first.id!,
+            tripId: trip.id!,
+            name: 'Coat',
+            isPacked: true,
+          ),
+        );
+        await controller.addPackingItem(
+          PackingItem(
+            listId: lists.first.id!,
+            tripId: trip.id!,
+            name: 'Boots',
+            isPacked: false,
+          ),
+        );
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: DashboardScreen(controller: controller),
+        ),
+      );
+
+      expect(find.text('Kyoto, Japan'), findsOneWidget);
+      expect(find.text('Kyoto Winter'), findsOneWidget);
+      expect(find.text('In 5 days'), findsOneWidget);
+      expect(find.text('1/2 packed'), findsWidgets);
+      expect(find.textContaining('Lead-time reminder:'), findsOneWidget);
+      expect(find.byKey(const Key('open_next_trip_button')), findsOneWidget);
+    });
+  });
+}
