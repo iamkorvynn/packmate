@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:packmate/database/database_helper.dart';
 import 'package:packmate/models/packing_item.dart';
 import 'package:packmate/models/trip.dart';
+import 'package:packmate/screens/trip_detail_screen.dart';
 import 'package:packmate/screens/upcoming_screen.dart';
 import 'package:packmate/services/app_controller.dart';
 import 'package:packmate/services/notification_scheduler.dart';
@@ -103,6 +104,107 @@ void main() {
       expect(find.text('Holiday Beach'), findsOneWidget);
       expect(find.text('Needs packing'), findsOneWidget);
       expect(find.textContaining('1 of 2 upcoming trips need packing'), findsOneWidget);
+    });
+
+    testWidgets('shows empty state for both 7-day and 30-day windows', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await controller.initialize();
+        await controller.createTrip(
+          Trip(
+            name: 'Far Future',
+            destination: 'Sydney',
+            startDate: DateTime(2027, 3, 1),
+          ),
+        );
+        await controller.createTrip(
+          Trip(
+            name: 'Yesterday',
+            destination: 'Boston',
+            startDate: DateTime(2026, 12, 1),
+            endDate: DateTime(2026, 12, 4),
+          ),
+        );
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: UpcomingScreen(controller: controller),
+        ),
+      );
+
+      expect(find.text('Nothing in the next 7 days'), findsOneWidget);
+      await tester.tap(find.text('Next 30 days'));
+      await tester.pump();
+      expect(find.text('Nothing in the next 30 days'), findsOneWidget);
+    });
+
+    testWidgets('sorts trips soonest first and uses singular banner grammar', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await controller.initialize();
+        await controller.createTrip(
+          Trip(
+            name: 'Day 6 Trip',
+            destination: 'Paris',
+            startDate: DateTime(2026, 12, 11),
+          ),
+        );
+        await controller.createTrip(
+          Trip(
+            name: 'Today Trip',
+            destination: 'Austin',
+            startDate: DateTime(2026, 12, 5),
+          ),
+        );
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: UpcomingScreen(controller: controller),
+        ),
+      );
+
+      expect(
+        find.text('2 of 2 upcoming trips need packing'),
+        findsOneWidget,
+      );
+      final todayY = tester.getTopLeft(find.text('Today Trip')).dy;
+      final day6Y = tester.getTopLeft(find.text('Day 6 Trip')).dy;
+      expect(todayY, lessThan(day6Y));
+    });
+
+    testWidgets('uses singular ready/needs-packing grammar for 1 trip and navigates to detail', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await controller.initialize();
+        await controller.createTrip(
+          Trip(
+            name: 'Solo Trip',
+            destination: 'Denver',
+            startDate: DateTime(2026, 12, 7),
+          ),
+        );
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: UpcomingScreen(controller: controller),
+        ),
+      );
+
+      expect(find.text('1 of 1 upcoming trip needs packing'), findsOneWidget);
+
+      await tester.tap(find.text('Solo Trip'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.byType(TripDetailScreen), findsOneWidget);
     });
   });
 }
