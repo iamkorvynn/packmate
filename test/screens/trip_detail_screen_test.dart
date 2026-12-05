@@ -4,6 +4,7 @@ import 'package:packmate/database/database_helper.dart';
 import 'package:packmate/models/packing_category.dart';
 import 'package:packmate/models/packing_item.dart';
 import 'package:packmate/models/trip.dart';
+import 'package:packmate/screens/add_edit_trip_screen.dart';
 import 'package:packmate/screens/trip_detail_screen.dart';
 import 'package:packmate/services/app_controller.dart';
 import 'package:packmate/services/notification_scheduler.dart';
@@ -219,6 +220,71 @@ void main() {
 
       expect(find.text('Camera Charger'), findsOneWidget);
       expect(find.text('Winter Coat'), findsNothing);
+    });
+
+    testWidgets('pops back when trip is deleted from edit screen', (
+      tester,
+    ) async {
+      late Trip trip;
+      await tester.runAsync(() async {
+        trip = await seedTrip();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => TripDetailScreen(
+                          controller: controller,
+                          tripId: trip.id!,
+                        ),
+                      ),
+                    );
+                  },
+                  child: const Text('Open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await _settleUntil(
+        tester,
+        () => find.text('Tokyo Escape').evaluate().isNotEmpty,
+      );
+
+      await tester.tap(find.byTooltip('Edit trip'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Edit Trip'), findsOneWidget);
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AddEditTripScreen),
+          matching: find.byTooltip('Delete trip'),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Delete'));
+
+      await _settleUntil(
+        tester,
+        () => controller.trips.isEmpty && find.text('Open').evaluate().isNotEmpty,
+      );
+      expect(controller.trips, isEmpty);
+      expect(find.text('Open'), findsOneWidget);
+      expect(find.text('Trip not found'), findsNothing);
     });
   });
 }
