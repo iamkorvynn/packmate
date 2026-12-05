@@ -1,0 +1,137 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:packmate/database/database_helper.dart';
+import 'package:packmate/database/packing_item_dao.dart';
+import 'package:packmate/database/packing_list_dao.dart';
+import 'package:packmate/database/trip_dao.dart';
+import 'package:packmate/models/packing_category.dart';
+import 'package:packmate/models/packing_item.dart';
+import 'package:packmate/models/packing_list.dart';
+import 'package:packmate/models/trip.dart';
+import 'package:packmate/services/stats_service.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+void main() {
+  sqfliteFfiInit();
+
+  group('StatsService', () {
+    late DatabaseHelper dbHelper;
+    late TripDao tripDao;
+    late PackingListDao listDao;
+    late PackingItemDao itemDao;
+    late StatsService service;
+
+    setUp(() {
+      dbHelper = DatabaseHelper(
+        databaseFactoryOverride: databaseFactoryFfi,
+        pathOverride: inMemoryDatabasePath,
+      );
+      tripDao = TripDao(dbHelper);
+      listDao = PackingListDao(dbHelper);
+      itemDao = PackingItemDao(dbHelper);
+      service = StatsService(tripDao: tripDao, itemDao: itemDao);
+    });
+
+    tearDown(() async {
+      await dbHelper.close();
+    });
+
+    test('returns empty stats when database has no trips or items', () async {
+      final stats = await service.computeStats(now: DateTime(2026, 12, 5));
+      expect(stats.totalTrips, 0);
+      expect(stats.completedTrips, 0);
+      expect(stats.upcomingTrips, 0);
+      expect(stats.ongoingTrips, 0);
+      expect(stats.totalItemsPacked, 0);
+      expect(stats.overallCompletionPercent, 0);
+      expect(stats.mostVisitedDestination, isNull);
+      expect(stats.itemsPackedByCategory, isEmpty);
+      expect(stats.monthlyTripCounts, isEmpty);
+    });
+
+    test('computes trip status counts, packing percent, and category totals', () async {
+      final now = DateTime(2026, 12, 5, 12, 0);
+      final pastTrip = await tripDao.insert(
+        Trip(
+          name: 'Past Tokyo',
+          destination: 'Tokyo',
+          startDate: DateTime(2026, 11, 10),
+          endDate: DateTime(2026, 11, 15),
+        ),
+      );
+      final ongoingTrip = await tripDao.insert(
+        Trip(
+          name: 'Current NYC',
+          destination: 'New York',
+          startDate: DateTime(2026, 12, 4),
+          endDate: DateTime(2026, 12, 6),
+        ),
+      );
+      final upcomingTrip = await tripDao.insert(
+        Trip(
+          name: 'Next Tokyo',
+          destination: 'tokyo',
+          startDate: DateTime(2026, 12, 20),
+        ),
+      );
+
+      final list1 = await listDao.insert(
+        PackingList(tripId: pastTrip.id!, name: 'Main'),
+      );
+      final list2 = await listDao.insert(
+        PackingList(tripId: ongoingTrip.id!, name: 'Main'),
+      );
+      await listDao.insert(
+        PackingList(tripId: upcomingTrip.id!, name: 'Main'),
+      );
+
+      await itemDao.insertBatch([
+        PackingItem(
+          listId: list1.id!,
+          tripId: pastTrip.id!,
+          name: 'Jacket',
+          category: PackingCategory.clothes,
+          isPacked: true,
+        ),
+        PackingItem(
+          listId: list1.id!,
+          tripId: pastTrip.id!,
+          name: 'Shoes',
+          category: PackingCategory.clothes,
+          isPacked: true,
+        ),
+        PackingItem(
+          listId: list2.id!,
+          tripId: ongoingTrip.id!,
+          name: 'Laptop',
+          category: PackingCategory.tech,
+          isPacked: true,
+        ),
+        PackingItem(
+          listId: list2.id!,
+          tripId: ongoingTrip.id!,
+          name: 'Passport',
+          category: PackingCategory.documents,
+          isPacked: false,
+        ),
+      ]);
+
+      final stats = await service.computeStats(now: now);
+      expect(stats.totalTrips, 3);
+      expect(stats.completedTrips, 1);
+      expect(stats.ongoingTrips, 1);
+      expect(stats.upcomingTrips, 1);
+      expect(stats.totalItems, 4);
+      expect(stats.totalItemsPacked, 3);
+      expect(stats.overallCompletionPercent, 75);
+      expect(stats.mostVisitedDestination, 'Tokyo');
+      expect(stats.mostVisitedDestinationCount, 2);
+      expect(stats.itemsPackedByCategory[PackingCategory.clothes], 2);
+      expect(stats.itemsPackedByCategory[PackingCategory.tech], 1);
+      expect(stats.monthlyTripCounts.length, 2);
+      expect(stats.monthlyTripCounts[0].monthStart, DateTime(2026, 11, 1));
+      expect(stats.monthlyTripCounts[0].tripCount, 1);
+      expect(stats.monthlyTripCounts[1].monthStart, DateTime(2026, 12, 1));
+      expect(stats.monthlyTripCounts[1].tripCount, 2);
+    });
+  });
+}
