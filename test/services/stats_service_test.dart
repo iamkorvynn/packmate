@@ -7,6 +7,7 @@ import 'package:packmate/models/packing_category.dart';
 import 'package:packmate/models/packing_item.dart';
 import 'package:packmate/models/packing_list.dart';
 import 'package:packmate/models/trip.dart';
+import 'package:packmate/models/trip_status.dart';
 import 'package:packmate/services/stats_service.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -160,6 +161,68 @@ void main() {
       expect(stats.totalTrips, 1);
       expect(stats.monthlyTripCounts.length, 1);
       expect(stats.monthlyTripCounts.first.monthStart, DateTime(2027, 1, 1));
+    });
+
+    test('computes 0% completion when trips have only unpacked items', () async {
+      final now = DateTime(2026, 12, 5);
+      final trip = await tripDao.insert(
+        Trip(
+          name: 'Seoul',
+          destination: 'South Korea',
+          startDate: DateTime(2026, 12, 20),
+        ),
+      );
+      final list = await listDao.insert(
+        PackingList(tripId: trip.id!, name: 'Main'),
+      );
+      await itemDao.insert(
+        PackingItem(
+          listId: list.id!,
+          tripId: trip.id!,
+          name: 'Adapter',
+          category: PackingCategory.tech,
+          isPacked: false,
+        ),
+      );
+
+      final stats = await service.computeStats(now: now);
+      expect(stats.totalItems, 1);
+      expect(stats.totalItemsPacked, 0);
+      expect(stats.overallCompletionPercent, 0);
+      expect(stats.itemsPackedByCategory, isEmpty);
+    });
+
+    test('aggregates multiple trips in the same month chronologically across years', () async {
+      final now = DateTime(2026, 12, 5);
+      await tripDao.insert(
+        Trip(name: 'Jan 27', destination: 'A', startDate: DateTime(2027, 1, 10)),
+      );
+      await tripDao.insert(
+        Trip(name: 'Dec 26 A', destination: 'B', startDate: DateTime(2026, 12, 1)),
+      );
+      await tripDao.insert(
+        Trip(name: 'Dec 26 B', destination: 'C', startDate: DateTime(2026, 12, 28)),
+      );
+
+      final stats = await service.computeStats(now: now);
+      expect(stats.monthlyTripCounts.length, 2);
+      expect(stats.monthlyTripCounts[0].monthLabel, 'December 2026');
+      expect(stats.monthlyTripCounts[0].tripCount, 2);
+      expect(stats.monthlyTripCounts[1].monthLabel, 'January 2027');
+      expect(stats.monthlyTripCounts[1].tripCount, 1);
+    });
+
+    test('countByStatus tallies upcoming, ongoing, and past trips cleanly', () {
+      final now = DateTime(2026, 12, 5, 10, 0);
+      final counts = StatsService.countByStatus([
+        Trip(name: 'P', destination: 'A', startDate: DateTime(2026, 11, 1)),
+        Trip(name: 'O', destination: 'B', startDate: DateTime(2026, 12, 5)),
+        Trip(name: 'U1', destination: 'C', startDate: DateTime(2026, 12, 8)),
+        Trip(name: 'U2', destination: 'D', startDate: DateTime(2026, 12, 12)),
+      ], now: now);
+      expect(counts[TripStatus.past], 1);
+      expect(counts[TripStatus.ongoing], 1);
+      expect(counts[TripStatus.upcoming], 2);
     });
   });
 }
