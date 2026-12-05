@@ -216,6 +216,32 @@ void main() {
         'Aug 5–12, 2026',
       );
     });
+
+    test('formatRange handles null end date and same-year cross-month span', () {
+      expect(
+        DateFormatter.formatRange(DateTime(2026, 6, 14), null),
+        'Jun 14, 2026',
+      );
+      expect(
+        DateFormatter.formatRange(
+          DateTime(2026, 6, 28),
+          DateTime(2026, 7, 3),
+        ),
+        'Jun 28 – Jul 3, 2026',
+      );
+    });
+
+    test('formatDaysToGo formats future multi-day counts accurately', () {
+      final now = DateTime(2026, 12, 5, 10, 0);
+      expect(
+        DateFormatter.formatDaysToGo(DateTime(2026, 12, 7), now: now),
+        'In 2 days',
+      );
+      expect(
+        DateFormatter.formatDaysToGo(DateTime(2026, 12, 19), now: now),
+        'In 14 days',
+      );
+    });
   });
 
   group('ProgressFormatter', () {
@@ -265,6 +291,16 @@ void main() {
     test('formatDuration handles negative values consistently as plural', () {
       expect(ProgressFormatter.formatDuration(-1), '-1 days');
       expect(ProgressFormatter.formatDuration(2), '2 days');
+    });
+
+    test('formatRatio and formatSummary support large packing counts', () {
+      expect(ProgressFormatter.formatRatio(125, 250), '125/250 packed');
+      expect(ProgressFormatter.formatSummary(125, 250), '125/250 (50%)');
+    });
+
+    test('percentInt rounds 0.5 upward via Dart round()', () {
+      expect(ProgressFormatter.percentInt(1, 8), 13);
+      expect(ProgressFormatter.percentInt(7, 8), 88);
     });
   });
 }

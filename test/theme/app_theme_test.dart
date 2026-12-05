@@ -58,5 +58,35 @@ void main() {
       expect(theme.navigationBarTheme.indicatorColor, AppTheme.deepTeal);
       expect(theme.inputDecorationTheme.fillColor, AppTheme.darkSurfaceVariant);
     });
+
+    test('lightTheme and darkTheme define rounded card and input borders', () {
+      for (final theme in [AppTheme.lightTheme(), AppTheme.darkTheme()]) {
+        expect(theme.cardTheme.shape, isA<RoundedRectangleBorder>());
+        expect(theme.inputDecorationTheme.border, isA<OutlineInputBorder>());
+        expect(
+          theme.inputDecorationTheme.focusedBorder,
+          isA<OutlineInputBorder>(),
+        );
+      }
+    });
+
+    test('lightTheme and darkTheme configure chipTheme and zero-elevation cards', () {
+      final light = AppTheme.lightTheme();
+      final dark = AppTheme.darkTheme();
+      expect(light.cardTheme.elevation, 0);
+      expect(dark.cardTheme.elevation, 0);
+      expect(light.cardTheme.margin, EdgeInsets.zero);
+      expect(dark.cardTheme.margin, EdgeInsets.zero);
+      expect(light.appBarTheme.centerTitle, isFalse);
+      expect(dark.appBarTheme.centerTitle, isFalse);
+      expect(light.chipTheme.shape, isA<RoundedRectangleBorder>());
+      expect(dark.chipTheme.shape, isA<RoundedRectangleBorder>());
+    });
+
+    test('color constants expose expected travel palette values', () {
+      expect(AppTheme.deepTeal, isNot(equals(AppTheme.sunsetAmber)));
+      expect(AppTheme.lightBackground, isNot(equals(AppTheme.darkBackground)));
+      expect(AppTheme.lightSurface, isNot(equals(AppTheme.darkSurface)));
+    });
   });
 }

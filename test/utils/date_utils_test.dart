@@ -195,5 +195,28 @@ void main() {
         expect(DateUtilsX.monthKey(DateTime(2026, m, 15)), expected);
       }
     });
+
+    test('toUtcMillis and fromUtcMillis round-trip leap day and year boundaries', () {
+      for (final d in [
+        DateTime(2024, 2, 29),
+        DateTime(2025, 12, 31),
+        DateTime(2026, 1, 1),
+      ]) {
+        final restored = DateUtilsX.fromUtcMillis(DateUtilsX.toUtcMillis(d));
+        expect(restored, d);
+      }
+    });
+
+    test('daysUntil returns negative counts for past calendar days', () {
+      final now = DateTime(2026, 12, 5, 23, 50);
+      expect(DateUtilsX.daysUntil(DateTime(2026, 12, 4, 0, 10), now: now), -1);
+      expect(DateUtilsX.daysUntil(DateTime(2026, 11, 25), now: now), -10);
+    });
+
+    test('timestampToUtcMillis preserves zero epoch and sub-second values', () {
+      final epoch = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+      expect(DateUtilsX.timestampToUtcMillis(epoch), 0);
+      expect(DateUtilsX.timestampFromUtcMillis(0).toUtc(), epoch);
+    });
   });
 }
