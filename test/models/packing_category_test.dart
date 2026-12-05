@@ -22,5 +22,24 @@ void main() {
       expect(PackingCategory.fromDbKey('invalid'), PackingCategory.other);
       expect(PackingCategory.fromDbKey(null), PackingCategory.other);
     });
+
+    test('exposes distinct dbKeys matching all 7 categories', () {
+      final dbKeys = PackingCategory.values.map((c) => c.dbKey).toSet();
+      expect(dbKeys.length, 7);
+      expect(dbKeys, containsAll([
+        'clothes',
+        'toiletries',
+        'tech',
+        'documents',
+        'medicines',
+        'food_and_snacks',
+        'other',
+      ]));
+    });
+
+    test('fromDbKey handles blank string and mixed-case input via fallback', () {
+      expect(PackingCategory.fromDbKey(''), PackingCategory.other);
+      expect(PackingCategory.fromDbKey('CLOTHES'), PackingCategory.other);
+    });
   });
 }
