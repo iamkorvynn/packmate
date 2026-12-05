@@ -175,6 +175,9 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
           key: const Key('new_list_name_field'),
           controller: nameController,
           autofocus: true,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) =>
+              Navigator.of(ctx).pop(nameController.text.trim()),
           decoration: const InputDecoration(
             labelText: 'List name',
             hintText: 'e.g. Carry-on, Checked bag',
@@ -213,6 +216,9 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
           key: const Key('rename_list_name_field'),
           controller: nameController,
           autofocus: true,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) =>
+              Navigator.of(ctx).pop(nameController.text.trim()),
           decoration: const InputDecoration(labelText: 'List name'),
         ),
         actions: [
@@ -263,16 +269,18 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
       isScrollControlled: true,
       builder: (_) => TemplatePickerSheet(
         onSelectTemplate: (template) async {
+          final targetName = _activeList?.name;
           await widget.controller.applyTemplate(
             tripId: widget.tripId,
             template: template,
             listId: _activeListId,
           );
           if (mounted) {
+            final suffix = targetName == null ? '' : ' to "$targetName"';
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(
-                  'Added ${template.items.length} items from "${template.name}".',
+                  'Added ${template.items.length} items from "${template.name}"$suffix.',
                 ),
               ),
             );
