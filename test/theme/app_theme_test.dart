@@ -27,5 +27,36 @@ void main() {
       expect(AppTheme.statusOngoing, isNot(equals(AppTheme.statusPast)));
       expect(AppTheme.packedSuccess, isNot(equals(AppTheme.unpackedWarning)));
     });
+
+    test('lightTheme configures appBar, card, FAB, and input decorations', () {
+      final theme = AppTheme.lightTheme();
+      expect(theme.appBarTheme.backgroundColor, AppTheme.deepTeal);
+      expect(theme.appBarTheme.foregroundColor, Colors.white);
+      expect(theme.cardTheme.color, AppTheme.lightSurface);
+      expect(theme.floatingActionButtonTheme.backgroundColor, AppTheme.sunsetAmber);
+      expect(theme.inputDecorationTheme.filled, isTrue);
+      expect(theme.inputDecorationTheme.fillColor, AppTheme.lightSurface);
+    });
+
+    test('lightTheme navigationBarTheme styles selected vs unselected labels', () {
+      final theme = AppTheme.lightTheme();
+      final selectedStyle = theme.navigationBarTheme.labelTextStyle?.resolve({
+        WidgetState.selected,
+      });
+      final unselectedStyle = theme.navigationBarTheme.labelTextStyle?.resolve({});
+      expect(selectedStyle?.fontWeight, FontWeight.w600);
+      expect(selectedStyle?.color, AppTheme.deepTeal);
+      expect(unselectedStyle?.fontWeight, FontWeight.w500);
+    });
+
+    test('darkTheme configures appBar, card, FAB, navigationBar, and inputs', () {
+      final theme = AppTheme.darkTheme();
+      expect(theme.appBarTheme.backgroundColor, AppTheme.darkSurface);
+      expect(theme.cardTheme.color, AppTheme.darkSurface);
+      expect(theme.floatingActionButtonTheme.backgroundColor, AppTheme.sunsetAmber);
+      expect(theme.navigationBarTheme.backgroundColor, AppTheme.darkSurface);
+      expect(theme.navigationBarTheme.indicatorColor, AppTheme.deepTeal);
+      expect(theme.inputDecorationTheme.fillColor, AppTheme.darkSurfaceVariant);
+    });
   });
 }
