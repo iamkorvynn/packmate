@@ -126,5 +126,117 @@ void main() {
       expect(controller.trips, isEmpty);
       expect(controller.stats.totalTrips, 0);
     });
+
+    test('initialize is idempotent and exposes configured clock', () async {
+      await controller.initialize();
+      expect(controller.isInitialized, isTrue);
+      expect(controller.isLoading, isFalse);
+      expect(controller.now, fixedNow);
+    });
+
+    test('getTripSummaryById returns matching summary or null', () async {
+      final trip = await controller.createTrip(
+        Trip(
+          name: 'Rome',
+          destination: 'Italy',
+          startDate: DateTime(2026, 12, 15),
+        ),
+      );
+      expect(controller.getTripSummaryById(trip.id!)?.trip.name, 'Rome');
+      expect(controller.getTripSummaryById(9999), isNull);
+    });
+
+    test('updateTrip and deleteTrip refresh trips, nextTrip, and stats', () async {
+      final t1 = await controller.createTrip(
+        Trip(
+          name: 'First',
+          destination: 'Paris',
+          startDate: DateTime(2026, 12, 10),
+        ),
+      );
+      final t2 = await controller.createTrip(
+        Trip(
+          name: 'Second',
+          destination: 'London',
+          startDate: DateTime(2026, 12, 20),
+        ),
+      );
+      expect(controller.nextTrip?.trip.id, t1.id);
+
+      await controller.updateTrip(t1.copyWith(name: 'First Updated'));
+      expect(controller.getTripSummaryById(t1.id!)?.trip.name, 'First Updated');
+
+      await controller.deleteTrip(t1.id!);
+      expect(controller.trips.length, 1);
+      expect(controller.nextTrip?.trip.id, t2.id);
+      expect(controller.stats.totalTrips, 1);
+    });
+
+    test('create, rename, delete packing list, packAllInCategory, and resetList update progress', () async {
+      final trip = await controller.createTrip(
+        Trip(
+          name: 'Alps',
+          destination: 'Switzerland',
+          startDate: DateTime(2026, 12, 12),
+        ),
+      );
+      final customList = await controller.createPackingList(trip.id!, 'Ski Gear');
+      final renamed = await controller.renamePackingList(customList, 'Alpine Gear');
+      expect(renamed.name, 'Alpine Gear');
+
+      final goggles = await controller.addPackingItem(
+        PackingItem(
+          listId: renamed.id!,
+          tripId: trip.id!,
+          name: 'Goggles',
+          category: PackingCategory.clothes,
+        ),
+      );
+      await controller.updatePackingItem(goggles.copyWith(quantity: 2));
+      expect(controller.getTripSummaryById(trip.id!)?.progress.totalCount, 1);
+
+      await controller.packAllInCategory(renamed.id!, PackingCategory.clothes);
+      expect(controller.getTripSummaryById(trip.id!)?.progress.packedCount, 1);
+
+      await controller.resetList(renamed.id!);
+      expect(controller.getTripSummaryById(trip.id!)?.progress.packedCount, 0);
+
+      await controller.deletePackingList(renamed.id!);
+      expect(controller.getTripSummaryById(trip.id!)?.progress.totalCount, 0);
+    });
+
+    test('getFilteredTrips supports descending order and getUpcomingSummaries respects windows', () async {
+      await controller.createTrip(
+        Trip(
+          name: 'Past',
+          destination: 'Madrid',
+          startDate: DateTime(2026, 11, 20),
+          endDate: DateTime(2026, 11, 22),
+          travelMode: TravelMode.flight,
+        ),
+      );
+      await controller.createTrip(
+        Trip(
+          name: 'Soon',
+          destination: 'Austin',
+          startDate: DateTime(2026, 12, 8),
+          travelMode: TravelMode.road,
+        ),
+      );
+      await controller.createTrip(
+        Trip(
+          name: 'Later',
+          destination: 'Denver',
+          startDate: DateTime(2026, 12, 24),
+          travelMode: TravelMode.road,
+        ),
+      );
+
+      final desc = controller.getFilteredTrips(ascending: false);
+      expect(desc.map((s) => s.trip.name), ['Later', 'Soon', 'Past']);
+
+      expect(controller.getUpcomingSummaries(7).map((s) => s.trip.name), ['Soon']);
+      expect(controller.getUpcomingSummaries(30).map((s) => s.trip.name), ['Soon', 'Later']);
+    });
   });
 }
