@@ -6,6 +6,7 @@ class TimezoneHelper {
   TimezoneHelper._();
 
   static bool _initialized = false;
+  static bool _locationConfigured = false;
 
   /// Ensures the embedded timezone database is loaded and `tz.local` is set.
   static void ensureInitialized({String? timeZoneNameOverride}) {
@@ -15,28 +16,39 @@ class TimezoneHelper {
     }
 
     if (timeZoneNameOverride != null) {
+      if (timeZoneNameOverride.toUpperCase() == 'UTC') {
+        tz.setLocalLocation(tz.UTC);
+        _locationConfigured = true;
+        return;
+      }
       final loc = tz.timeZoneDatabase.locations[timeZoneNameOverride];
       if (loc != null) {
         tz.setLocalLocation(loc);
+        _locationConfigured = true;
         return;
       }
     }
+
+    if (_locationConfigured) return;
 
     final now = DateTime.now();
     final direct = tz.timeZoneDatabase.locations[now.timeZoneName];
     if (direct != null) {
       tz.setLocalLocation(direct);
+      _locationConfigured = true;
       return;
     }
 
     for (final location in tz.timeZoneDatabase.locations.values) {
       if (location.currentTimeZone.offset == now.timeZoneOffset) {
         tz.setLocalLocation(location);
+        _locationConfigured = true;
         return;
       }
     }
 
     tz.setLocalLocation(tz.UTC);
+    _locationConfigured = true;
   }
 
   /// Converts a local [DateTime] into a [tz.TZDateTime] in `tz.local`.
