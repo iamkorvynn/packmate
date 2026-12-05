@@ -283,6 +283,21 @@ class _AddEditTripScreenState extends State<AddEditTripScreen> {
                   _dateError!,
                   style: TextStyle(color: scheme.error, fontSize: 12),
                 ),
+              ] else ...[
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Chip(
+                    key: const Key('trip_duration_chip'),
+                    avatar: const Icon(Icons.timelapse, size: 16),
+                    visualDensity: VisualDensity.compact,
+                    label: Text(
+                      _endDate == null
+                          ? 'Duration: 1 day (single-day trip)'
+                          : 'Duration: ${ProgressFormatter.formatDuration(DateUtilsX.daysBetween(_startDate, _endDate!) + 1)}',
+                    ),
+                  ),
+                ),
               ],
               const SizedBox(height: 16),
               TextFormField(
