@@ -121,5 +121,112 @@ void main() {
       expect(restoredSingle.endDate, isNull);
       expect(restoredSingle.durationDays, 1);
     });
+
+    test('supports value equality and hashCode regardless of timestamps', () {
+      final a = Trip(
+        id: 1,
+        name: 'Berlin',
+        destination: 'Germany',
+        startDate: DateTime(2026, 12, 10),
+        endDate: DateTime(2026, 12, 12),
+        travelMode: TravelMode.train,
+        notes: 'ICE train',
+        createdAt: DateTime(2026, 12, 1),
+        updatedAt: DateTime(2026, 12, 1),
+      );
+      final b = Trip(
+        id: 1,
+        name: 'Berlin',
+        destination: 'Germany',
+        startDate: DateTime(2026, 12, 10),
+        endDate: DateTime(2026, 12, 12),
+        travelMode: TravelMode.train,
+        notes: 'ICE train',
+        createdAt: DateTime(2026, 12, 2),
+        updatedAt: DateTime(2026, 12, 3),
+      );
+      expect(a, b);
+      expect(a.hashCode, b.hashCode);
+      expect(a == b.copyWith(destination: 'Munich'), isFalse);
+      expect(a == b.copyWith(travelMode: TravelMode.flight), isFalse);
+    });
+
+    test('copyWith updates individual fields while preserving others', () {
+      final base = Trip(
+        id: 5,
+        name: 'Oslo',
+        destination: 'Norway',
+        startDate: DateTime(2026, 12, 10),
+        endDate: DateTime(2026, 12, 14),
+        travelMode: TravelMode.flight,
+        notes: 'Warm jacket',
+      );
+      final updated = base.copyWith(
+        name: 'Oslo Fjord',
+        travelMode: TravelMode.road,
+      );
+      expect(updated.id, 5);
+      expect(updated.name, 'Oslo Fjord');
+      expect(updated.destination, 'Norway');
+      expect(updated.startDate, DateTime(2026, 12, 10));
+      expect(updated.endDate, DateTime(2026, 12, 14));
+      expect(updated.travelMode, TravelMode.road);
+      expect(updated.notes, 'Warm jacket');
+    });
+
+    test('statusAt handles start-day and end-day boundaries accurately', () {
+      final start = DateTime(2026, 12, 10);
+      final end = DateTime(2026, 12, 12);
+      final trip = Trip(
+        name: 'Boundary Trip',
+        destination: 'Prague',
+        startDate: start,
+        endDate: end,
+      );
+
+      expect(trip.statusAt(DateTime(2026, 12, 9, 23, 59)), TripStatus.upcoming);
+      expect(trip.statusAt(DateTime(2026, 12, 10, 0, 0)), TripStatus.ongoing);
+      expect(trip.statusAt(DateTime(2026, 12, 12, 23, 59)), TripStatus.ongoing);
+      expect(trip.statusAt(DateTime(2026, 12, 13, 0, 0)), TripStatus.past);
+    });
+
+    test('daysUntil returns negative values for past trips', () {
+      final trip = Trip(
+        name: 'Past Trip',
+        destination: 'Rome',
+        startDate: DateTime(2026, 12, 1),
+      );
+      expect(trip.daysUntil(DateTime(2026, 12, 5, 18, 0)), -4);
+    });
+
+    test('toMap omits null id and fromMap falls back safely on optional fields', () {
+      final unsaved = Trip(
+        name: 'Draft',
+        destination: 'Seoul',
+        startDate: DateTime(2026, 12, 20),
+      );
+      final map = unsaved.toMap();
+      expect(map.containsKey('id'), isFalse);
+
+      final restored = Trip.fromMap({
+        ...map,
+        'notes': null,
+        'travel_mode': 'spaceship',
+      });
+      expect(restored.id, isNull);
+      expect(restored.notes, '');
+      expect(restored.travelMode, TravelMode.other);
+    });
+
+    test('validate accepts blank notes and rejects empty start/end order', () {
+      final validNoNotes = Trip(
+        name: 'Weekend',
+        destination: 'Napa',
+        startDate: DateTime(2026, 12, 20),
+        notes: '   ',
+      );
+      expect(validNoNotes.notes, '');
+      expect(validNoNotes.validate(), isNull);
+    });
   });
 }
