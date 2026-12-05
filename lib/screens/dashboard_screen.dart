@@ -105,6 +105,7 @@ class DashboardScreen extends StatelessWidget {
                       _NextTripHeroCard(
                         summary: next,
                         now: now,
+                        remindersEnabled: controller.settings.remindersEnabled,
                         onOpenChecklist: () {
                           if (next.trip.id != null) {
                             _openTripDetail(context, next.trip.id!);
@@ -175,11 +176,13 @@ class _NextTripHeroCard extends StatelessWidget {
   const _NextTripHeroCard({
     required this.summary,
     required this.now,
+    required this.remindersEnabled,
     required this.onOpenChecklist,
   });
 
   final TripSummary summary;
   final DateTime now;
+  final bool remindersEnabled;
   final VoidCallback onOpenChecklist;
 
   @override
@@ -302,7 +305,9 @@ class _NextTripHeroCard extends StatelessWidget {
                         child: Text(
                           reminder != null
                               ? '${reminder.kind.label}: ${DateFormatter.formatDateTime(reminder.scheduledAt)}'
-                              : 'No upcoming reminder scheduled',
+                              : remindersEnabled
+                              ? 'No upcoming reminder scheduled'
+                              : 'Reminders turned off in Settings',
                           style: textTheme.bodySmall?.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
