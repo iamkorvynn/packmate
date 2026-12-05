@@ -271,5 +271,148 @@ void main() {
       );
       expect(controller.trips.first.progress.totalCount, 0);
     });
+
+    testWidgets('clamps quantity decrement at 1 and rejects non-numeric quantity', (
+      tester,
+    ) async {
+      await tester.runAsync(seedTrip);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: AddEditPackingItemScreen(
+            controller: controller,
+            tripId: tripId,
+            lists: lists,
+            initialListId: lists.first.id!,
+          ),
+        ),
+      );
+
+      expect(find.byKey(const Key('item_list_dropdown')), findsNothing);
+      await tester.tap(find.byKey(const Key('qty_decrement_button')));
+      await tester.pump();
+      expect(find.text('1'), findsOneWidget);
+
+      await tester.enterText(
+        find.byKey(const Key('item_name_field')),
+        'Passport',
+      );
+      await tester.enterText(
+        find.byKey(const Key('item_quantity_field')),
+        'abc',
+      );
+      await tester.ensureVisible(find.byKey(const Key('save_item_button')));
+      await tester.tap(find.byKey(const Key('save_item_button')));
+      await tester.pump();
+
+      expect(find.text('Quantity must be at least 1.'), findsOneWidget);
+    });
+
+    testWidgets('shows packing list dropdown when multiple lists exist and saves to chosen list', (
+      tester,
+    ) async {
+      late PackingList secondList;
+      await tester.runAsync(() async {
+        await seedTrip();
+        secondList = await controller.createPackingList(tripId, 'Carry-on');
+        lists = await controller.packingService.getListsForTrip(tripId);
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: AddEditPackingItemScreen(
+            controller: controller,
+            tripId: tripId,
+            lists: lists,
+            initialListId: lists.first.id!,
+          ),
+        ),
+      );
+
+      expect(find.byKey(const Key('item_list_dropdown')), findsOneWidget);
+      await tester.enterText(
+        find.byKey(const Key('item_name_field')),
+        'Headphones',
+      );
+      await tester.tap(find.byKey(const Key('item_list_dropdown')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Carry-on').last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      await tester.ensureVisible(find.byKey(const Key('save_item_button')));
+      await tester.tap(find.byKey(const Key('save_item_button')));
+      await _settleUntil(
+        tester,
+        () => controller.trips.first.progress.totalCount == 1,
+      );
+
+      late List<PackingItem> carryOnItems;
+      await tester.runAsync(() async {
+        carryOnItems = await controller.packingService.getItemsForList(
+          secondList.id!,
+        );
+      });
+      expect(carryOnItems.length, 1);
+      expect(carryOnItems.first.name, 'Headphones');
+    });
+
+    testWidgets('editing item preserves packed status while updating category and priority', (
+      tester,
+    ) async {
+      late PackingItem existing;
+      await tester.runAsync(() async {
+        await seedTrip();
+        existing = await controller.addPackingItem(
+          PackingItem(
+            listId: lists.first.id!,
+            tripId: tripId,
+            name: 'Trail Mix',
+            category: PackingCategory.other,
+            priority: ItemPriority.essential,
+            isPacked: true,
+          ),
+        );
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: AddEditPackingItemScreen(
+            controller: controller,
+            tripId: tripId,
+            lists: lists,
+            initialListId: lists.first.id!,
+            existingItem: existing,
+          ),
+        ),
+      );
+
+      expect(find.text('Edit Item'), findsOneWidget);
+      await tester.tap(find.text('Food & Snacks'));
+      await tester.pump();
+      await tester.tap(find.text('Nice to have'));
+      await tester.pump();
+
+      await tester.ensureVisible(find.byKey(const Key('save_item_button')));
+      await tester.tap(find.byKey(const Key('save_item_button')));
+
+      PackingItem? updated;
+      for (var i = 0; i < 30; i++) {
+        await tester.runAsync(() async {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+          updated = await controller.packingService.itemDao.getById(existing.id!);
+        });
+        await tester.pump();
+        if (updated?.category == PackingCategory.foodAndSnacks) break;
+      }
+
+      expect(updated?.category, PackingCategory.foodAndSnacks);
+      expect(updated?.priority, ItemPriority.niceToHave);
+      expect(updated?.isPacked, isTrue);
+    });
   });
 }
