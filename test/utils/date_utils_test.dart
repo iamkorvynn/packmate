@@ -74,5 +74,85 @@ void main() {
       expect(DateUtilsX.monthKey(dt), '2026-04');
       expect(DateUtilsX.monthKey(DateTime(2026, 12, 5)), '2026-12');
     });
+
+    test('localDay converts UTC DateTime to local calendar day', () {
+      final utc = DateTime.utc(2026, 6, 15, 0, 30);
+      final local = utc.toLocal();
+      expect(
+        DateUtilsX.localDay(utc),
+        DateTime(local.year, local.month, local.day),
+      );
+    });
+
+    test('toUtcMillis normalizes time-of-day to same calendar day', () {
+      final morning = DateTime(2026, 7, 4, 1, 0);
+      final night = DateTime(2026, 7, 4, 23, 59, 59);
+      expect(DateUtilsX.toUtcMillis(morning), DateUtilsX.toUtcMillis(night));
+    });
+
+    test('fromUtcMillis restores exact local midnight', () {
+      final millis = DateUtilsX.toUtcMillis(DateTime(2026, 2, 28));
+      final restored = DateUtilsX.fromUtcMillis(millis);
+      expect(restored.hour, 0);
+      expect(restored.minute, 0);
+      expect(restored.second, 0);
+      expect(restored.isUtc, isFalse);
+    });
+
+    test('daysBetween handles leap year February 29 boundary', () {
+      final feb28 = DateTime(2024, 2, 28);
+      final mar1 = DateTime(2024, 3, 1);
+      expect(DateUtilsX.daysBetween(feb28, mar1), 2);
+      expect(DateUtilsX.daysBetween(mar1, feb28), -2);
+    });
+
+    test('daysBetween handles non-leap year February to March', () {
+      final feb28 = DateTime(2026, 2, 28);
+      final mar1 = DateTime(2026, 3, 1);
+      expect(DateUtilsX.daysBetween(feb28, mar1), 1);
+    });
+
+    test('daysBetween handles DST spring-forward and fall-back dates', () {
+      expect(
+        DateUtilsX.daysBetween(DateTime(2026, 3, 7), DateTime(2026, 3, 9)),
+        2,
+      );
+      expect(
+        DateUtilsX.daysBetween(DateTime(2026, 10, 31), DateTime(2026, 11, 2)),
+        2,
+      );
+    });
+
+    test('addDays handles zero, leap day, and cross-year subtraction', () {
+      expect(DateUtilsX.addDays(DateTime(2026, 5, 10, 9), 0), DateTime(2026, 5, 10));
+      expect(DateUtilsX.addDays(DateTime(2024, 2, 28), 1), DateTime(2024, 2, 29));
+      expect(DateUtilsX.addDays(DateTime(2026, 1, 2), -3), DateTime(2025, 12, 30));
+    });
+
+    test('isSameLocalDay distinguishes different months and years', () {
+      expect(
+        DateUtilsX.isSameLocalDay(DateTime(2026, 1, 5), DateTime(2026, 2, 5)),
+        isFalse,
+      );
+      expect(
+        DateUtilsX.isSameLocalDay(DateTime(2025, 12, 5), DateTime(2026, 12, 5)),
+        isFalse,
+      );
+    });
+
+    test('startOfMonth and monthKey handle January and single-digit months', () {
+      final jan = DateTime(2026, 1, 31, 23, 59);
+      expect(DateUtilsX.startOfMonth(jan), DateTime(2026, 1, 1));
+      expect(DateUtilsX.monthKey(jan), '2026-01');
+      expect(DateUtilsX.monthKey(DateTime(2026, 9, 1)), '2026-09');
+    });
+
+    test('timestampToUtcMillis and timestampFromUtcMillis handle UTC inputs', () {
+      final utcTs = DateTime.utc(2026, 8, 15, 12, 30, 45);
+      final millis = DateUtilsX.timestampToUtcMillis(utcTs);
+      final restored = DateUtilsX.timestampFromUtcMillis(millis);
+      expect(restored.toUtc(), utcTs);
+      expect(restored.isUtc, isFalse);
+    });
   });
 }
