@@ -19,5 +19,16 @@ void main() {
       expect(TravelMode.fromDbKey('unknown'), TravelMode.other);
       expect(TravelMode.fromDbKey(null), TravelMode.other);
     });
+
+    test('exposes distinct non-empty dbKeys for every mode', () {
+      final keys = TravelMode.values.map((m) => m.dbKey).toSet();
+      expect(keys.length, TravelMode.values.length);
+      expect(keys, containsAll(['flight', 'train', 'road', 'other']));
+    });
+
+    test('fromDbKey handles empty string and case mismatch via fallback', () {
+      expect(TravelMode.fromDbKey(''), TravelMode.other);
+      expect(TravelMode.fromDbKey('FLIGHT'), TravelMode.other);
+    });
   });
 }
