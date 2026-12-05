@@ -402,5 +402,189 @@ void main() {
         findsOneWidget,
       );
     });
+
+    testWidgets('creates, switches, renames, and deletes packing lists', (
+      tester,
+    ) async {
+      late Trip trip;
+      await tester.runAsync(() async {
+        trip = await seedTrip();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: TripDetailScreen(controller: controller, tripId: trip.id!),
+        ),
+      );
+      await _settleUntil(
+        tester,
+        () => find.byKey(const Key('new_list_button')).evaluate().isNotEmpty,
+      );
+
+      await tester.ensureVisible(find.byKey(const Key('new_list_button')));
+      await tester.tap(find.byKey(const Key('new_list_button')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.enterText(
+        find.byKey(const Key('new_list_name_field')),
+        'Carry-on',
+      );
+      await tester.tap(find.text('Create'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      await _settleUntil(
+        tester,
+        () => find.widgetWithText(ChoiceChip, 'Carry-on').evaluate().isNotEmpty,
+      );
+      expect(find.widgetWithText(ChoiceChip, 'Carry-on'), findsOneWidget);
+
+      // Rename active list Carry-on -> Cabin Bag
+      await tester.ensureVisible(find.byTooltip('List options'));
+      await tester.tap(find.byTooltip('List options'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Rename list'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.enterText(
+        find.byKey(const Key('rename_list_name_field')),
+        'Cabin Bag',
+      );
+      await tester.tap(find.text('Save'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      await _settleUntil(
+        tester,
+        () => find.widgetWithText(ChoiceChip, 'Cabin Bag').evaluate().isNotEmpty,
+      );
+
+      // Delete Cabin Bag list
+      await tester.ensureVisible(find.byTooltip('List options'));
+      await tester.tap(find.byTooltip('List options'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Delete list'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Delete'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      await _settleUntil(
+        tester,
+        () => find.widgetWithText(ChoiceChip, 'Cabin Bag').evaluate().isEmpty,
+      );
+      await tester.drag(find.byType(ListView), const Offset(0, 300));
+      await tester.pump();
+      expect(find.widgetWithText(ChoiceChip, 'Main List'), findsOneWidget);
+    });
+
+    testWidgets('toggles single item checkbox and deletes item from tile', (
+      tester,
+    ) async {
+      late Trip trip;
+      await tester.runAsync(() async {
+        trip = await seedTrip();
+        final lists = await controller.packingService.getListsForTrip(trip.id!);
+        await controller.addPackingItem(
+          PackingItem(
+            listId: lists.first.id!,
+            tripId: trip.id!,
+            name: 'Passport',
+            category: PackingCategory.documents,
+          ),
+        );
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: TripDetailScreen(controller: controller, tripId: trip.id!),
+        ),
+      );
+      await _settleUntil(
+        tester,
+        () => find.byKey(const Key('item_search_field')).evaluate().isNotEmpty,
+      );
+      await tester.drag(find.byType(ListView), const Offset(0, -350));
+      await tester.pump();
+      await _settleUntil(
+        tester,
+        () => find.text('Passport').evaluate().isNotEmpty,
+      );
+
+      await tester.ensureVisible(find.byType(Checkbox));
+      await tester.tap(find.byType(Checkbox));
+      await _settleUntil(
+        tester,
+        () => controller.trips.first.progress.packedCount == 1,
+      );
+      expect(controller.trips.first.progress.packedCount, 1);
+
+      final deleteButton = find.byTooltip('Delete item');
+      await tester.ensureVisible(deleteButton);
+      await tester.tap(deleteButton);
+      await _settleUntil(
+        tester,
+        () => controller.trips.first.progress.totalCount == 0,
+      );
+      expect(find.text('Passport'), findsNothing);
+    });
+
+    testWidgets('renders Trip not found empty state when tripId does not exist', (
+      tester,
+    ) async {
+      await tester.runAsync(() => controller.initialize());
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: TripDetailScreen(controller: controller, tripId: 9999),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('Trip not found'), findsOneWidget);
+      expect(find.text('This trip may have been deleted.'), findsOneWidget);
+    });
+
+    testWidgets('does not show reminders disabled banner on past trips', (
+      tester,
+    ) async {
+      late Trip pastTrip;
+      await tester.runAsync(() async {
+        await controller.initialize();
+        await controller.updateSettings(
+          const AppSettings(remindersEnabled: false),
+        );
+        pastTrip = await controller.createTrip(
+          Trip(
+            name: 'Past Rome',
+            destination: 'Rome',
+            startDate: DateTime(2026, 11, 10),
+            endDate: DateTime(2026, 11, 12),
+          ),
+        );
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: TripDetailScreen(controller: controller, tripId: pastTrip.id!),
+        ),
+      );
+      await _settleUntil(
+        tester,
+        () => find.text('Past Rome').evaluate().isNotEmpty,
+      );
+
+      expect(
+        find.byKey(const Key('trip_reminders_disabled_banner')),
+        findsNothing,
+      );
+    });
   });
 }
