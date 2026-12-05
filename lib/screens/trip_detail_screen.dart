@@ -117,6 +117,21 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
     return null;
   }
 
+  bool get _hasActiveFilter =>
+      _searchQuery.trim().isNotEmpty ||
+      _selectedCategory != null ||
+      _packedFilter != PackedFilter.all;
+
+  void _clearFilters() {
+    _searchController.clear();
+    setState(() {
+      _searchQuery = '';
+      _selectedCategory = null;
+      _packedFilter = PackedFilter.all;
+    });
+    _loadDetails();
+  }
+
   Future<void> _editTrip(Trip trip) async {
     await Navigator.of(context).push(
       MaterialPageRoute<Trip>(
@@ -591,22 +606,14 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
                 if (grouped.isEmpty)
                   EmptyStateView(
                     icon: Icons.checklist,
-                    title: _searchQuery.isNotEmpty ||
-                            _selectedCategory != null ||
-                            _packedFilter != PackedFilter.all
+                    title: _hasActiveFilter
                         ? 'No matching items'
                         : 'Your packing list is empty',
-                    subtitle: _searchQuery.isNotEmpty ||
-                            _selectedCategory != null ||
-                            _packedFilter != PackedFilter.all
+                    subtitle: _hasActiveFilter
                         ? 'Try adjusting your search or filters.'
                         : 'Add items manually or apply a starter template above.',
-                    actionLabel: _searchQuery.isEmpty &&
-                            _selectedCategory == null &&
-                            _packedFilter == PackedFilter.all
-                        ? 'Add Item'
-                        : null,
-                    onAction: _openAddItem,
+                    actionLabel: _hasActiveFilter ? 'Clear Filters' : 'Add Item',
+                    onAction: _hasActiveFilter ? _clearFilters : _openAddItem,
                   )
                 else
                   for (final entry in grouped.entries) ...[
