@@ -52,5 +52,49 @@ void main() {
       expect(find.text('2/2 packed'), findsNothing);
       expect(find.byType(LinearProgressIndicator), findsOneWidget);
     });
+
+    testWidgets('uses packedSuccess color when 100% complete', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: const Scaffold(
+            body: PackingProgressBar(
+              progress: PackingProgress(packedCount: 5, totalCount: 5),
+            ),
+          ),
+        ),
+      );
+
+      final bar = tester.widget<LinearProgressIndicator>(
+        find.byType(LinearProgressIndicator),
+      );
+      expect(
+        (bar.valueColor as AlwaysStoppedAnimation<Color>).value,
+        AppTheme.packedSuccess,
+      );
+      expect(find.text('100%'), findsOneWidget);
+      final pctText = tester.widget<Text>(find.text('100%'));
+      expect(pctText.style?.color, AppTheme.packedSuccess);
+    });
+
+    testWidgets('applies custom bar height and partial value', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: const Scaffold(
+            body: PackingProgressBar(
+              progress: PackingProgress(packedCount: 1, totalCount: 4),
+              height: 14,
+            ),
+          ),
+        ),
+      );
+
+      final bar = tester.widget<LinearProgressIndicator>(
+        find.byType(LinearProgressIndicator),
+      );
+      expect(bar.minHeight, 14);
+      expect(bar.value, 0.25);
+    });
   });
 }
