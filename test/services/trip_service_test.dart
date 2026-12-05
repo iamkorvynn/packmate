@@ -130,5 +130,63 @@ void main() {
         ]),
       );
     });
+
+    test('getUpcomingTrips and getNextTrip skip past trips and sort soonest', () async {
+      final now = DateTime(2026, 12, 5, 9, 0);
+      await service.createTrip(
+        Trip(
+          name: 'Past',
+          destination: 'Rome',
+          startDate: DateTime(2026, 12, 1),
+          endDate: DateTime(2026, 12, 3),
+        ),
+        now: now,
+      );
+      await service.createTrip(
+        Trip(
+          name: 'Day 20',
+          destination: 'Lisbon',
+          startDate: DateTime(2026, 12, 25),
+        ),
+        now: now,
+      );
+      await service.createTrip(
+        Trip(
+          name: 'Day 4',
+          destination: 'Vienna',
+          startDate: DateTime(2026, 12, 9),
+        ),
+        now: now,
+      );
+
+      final next = await service.getNextTrip(now: now);
+      expect(next?.name, 'Day 4');
+
+      final upcoming7 = await service.getUpcomingTrips(7, now: now);
+      expect(upcoming7.map((t) => t.name), ['Day 4']);
+
+      final upcoming30 = await service.getUpcomingTrips(30, now: now);
+      expect(upcoming30.map((t) => t.name), ['Day 4', 'Day 20']);
+    });
+
+    test('updateTrip reschedules reminders when start date changes', () async {
+      final now = DateTime(2026, 12, 1, 8, 0);
+      final trip = await service.createTrip(
+        Trip(
+          name: 'Prague',
+          destination: 'Czechia',
+          startDate: DateTime(2026, 12, 10),
+        ),
+        now: now,
+      );
+      final updated = await service.updateTrip(
+        trip.copyWith(startDate: DateTime(2026, 12, 14)),
+        now: now,
+      );
+      expect(
+        scheduler.scheduled[ReminderService.leadNotificationId(updated.id!)],
+        DateTime(2026, 12, 11, 9, 0),
+      );
+    });
   });
 }
