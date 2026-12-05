@@ -228,5 +228,74 @@ void main() {
       expect(validNoNotes.notes, '');
       expect(validNoNotes.validate(), isNull);
     });
+
+    test('durationDays spans inclusive calendar days including leap days', () {
+      final single = Trip(
+        name: 'Same Day',
+        destination: 'Austin',
+        startDate: DateTime(2026, 12, 10),
+        endDate: DateTime(2026, 12, 10),
+      );
+      expect(single.durationDays, 1);
+
+      final leapSpan = Trip(
+        name: 'Leap Week',
+        destination: 'Reykjavik',
+        startDate: DateTime(2024, 2, 28),
+        endDate: DateTime(2024, 3, 1),
+      );
+      expect(leapSpan.durationDays, 3);
+    });
+
+    test('copyWith updates startDate, endDate, and notes and clears endDate', () {
+      final base = Trip(
+        id: 7,
+        name: 'Base',
+        destination: 'Rome',
+        startDate: DateTime(2026, 12, 1),
+        endDate: DateTime(2026, 12, 5),
+        notes: 'Old note',
+      );
+      final shifted = base.copyWith(
+        startDate: DateTime(2026, 12, 10, 18, 0),
+        endDate: DateTime(2026, 12, 14, 9, 0),
+        notes: '  New note  ',
+      );
+      expect(shifted.startDate, DateTime(2026, 12, 10));
+      expect(shifted.endDate, DateTime(2026, 12, 14));
+      expect(shifted.notes, 'New note');
+
+      final cleared = shifted.copyWith(clearEndDate: true);
+      expect(cleared.endDate, isNull);
+      expect(cleared.effectiveEndDate, DateTime(2026, 12, 10));
+    });
+
+    test('statusAt treats single-day trip as ongoing all day and past next day', () {
+      final trip = Trip(
+        name: 'Day Trip',
+        destination: 'Portland',
+        startDate: DateTime(2026, 12, 10),
+      );
+      expect(trip.statusAt(DateTime(2026, 12, 9, 23, 59)), TripStatus.upcoming);
+      expect(trip.statusAt(DateTime(2026, 12, 10, 0, 0)), TripStatus.ongoing);
+      expect(trip.statusAt(DateTime(2026, 12, 10, 23, 59)), TripStatus.ongoing);
+      expect(trip.statusAt(DateTime(2026, 12, 11, 0, 0)), TripStatus.past);
+    });
+
+    test('inequality covers id, name, startDate, endDate, and notes', () {
+      final base = Trip(
+        id: 1,
+        name: 'A',
+        destination: 'B',
+        startDate: DateTime(2026, 12, 1),
+        endDate: DateTime(2026, 12, 3),
+        notes: 'N',
+      );
+      expect(base == base.copyWith(id: 2), isFalse);
+      expect(base == base.copyWith(name: 'C'), isFalse);
+      expect(base == base.copyWith(startDate: DateTime(2026, 12, 2)), isFalse);
+      expect(base == base.copyWith(endDate: DateTime(2026, 12, 4)), isFalse);
+      expect(base == base.copyWith(notes: 'M'), isFalse);
+    });
   });
 }

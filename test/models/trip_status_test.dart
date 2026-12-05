@@ -21,5 +21,13 @@ void main() {
       expect(TripStatus.ongoing.label, 'Ongoing');
       expect(TripStatus.past.label, 'Past');
     });
+
+    test('all status labels are unique and non-empty', () {
+      final labels = TripStatus.values.map((s) => s.label).toSet();
+      expect(labels.length, 3);
+      for (final label in labels) {
+        expect(label.trim(), isNotEmpty);
+      }
+    });
   });
 }

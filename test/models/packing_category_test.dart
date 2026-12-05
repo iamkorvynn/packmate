@@ -41,5 +41,12 @@ void main() {
       expect(PackingCategory.fromDbKey(''), PackingCategory.other);
       expect(PackingCategory.fromDbKey('CLOTHES'), PackingCategory.other);
     });
+
+    test('every category has non-empty label and dbKey', () {
+      for (final category in PackingCategory.values) {
+        expect(category.label.trim(), isNotEmpty);
+        expect(category.dbKey.trim(), isNotEmpty);
+      }
+    });
   });
 }

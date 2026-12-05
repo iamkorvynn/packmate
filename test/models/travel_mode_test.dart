@@ -30,5 +30,12 @@ void main() {
       expect(TravelMode.fromDbKey(''), TravelMode.other);
       expect(TravelMode.fromDbKey('FLIGHT'), TravelMode.other);
     });
+
+    test('every mode exposes non-empty label and round-trips through dbKey', () {
+      for (final mode in TravelMode.values) {
+        expect(mode.label.trim(), isNotEmpty);
+        expect(TravelMode.fromDbKey(mode.dbKey), mode);
+      }
+    });
   });
 }

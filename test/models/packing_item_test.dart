@@ -139,5 +139,57 @@ void main() {
         isNull,
       );
     });
+
+    test('copyWith updates ids and timestamps while preserving other fields', () {
+      final t1 = DateTime(2026, 12, 1, 9, 0);
+      final t2 = DateTime(2026, 12, 2, 10, 0);
+      final item = PackingItem(
+        id: 1,
+        listId: 2,
+        tripId: 3,
+        name: 'Socks',
+        createdAt: t1,
+        updatedAt: t1,
+      );
+      final moved = item.copyWith(id: 9, listId: 4, tripId: 5, updatedAt: t2);
+      expect(moved.id, 9);
+      expect(moved.listId, 4);
+      expect(moved.tripId, 5);
+      expect(moved.name, 'Socks');
+      expect(moved.createdAt, t1);
+      expect(moved.updatedAt, t2);
+    });
+
+    test('fromMap preserves large quantities and isPacked=0 unpacks to false', () {
+      final item = PackingItem(
+        id: 10,
+        listId: 1,
+        tripId: 1,
+        name: 'Charger',
+        quantity: 12,
+        isPacked: false,
+      );
+      final restored = PackingItem.fromMap(item.toMap());
+      expect(restored.quantity, 12);
+      expect(restored.isPacked, isFalse);
+      expect(restored.validate(), isNull);
+    });
+
+    test('inequality detects changes in id, listId, tripId, name, category, and packed', () {
+      final base = PackingItem(
+        id: 1,
+        listId: 2,
+        tripId: 3,
+        name: 'Hat',
+        category: PackingCategory.clothes,
+        isPacked: false,
+      );
+      expect(base == base.copyWith(id: 2), isFalse);
+      expect(base == base.copyWith(listId: 9), isFalse);
+      expect(base == base.copyWith(tripId: 9), isFalse);
+      expect(base == base.copyWith(name: 'Cap'), isFalse);
+      expect(base == base.copyWith(category: PackingCategory.other), isFalse);
+      expect(base == base.copyWith(isPacked: true), isFalse);
+    });
   });
 }

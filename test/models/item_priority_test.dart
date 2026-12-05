@@ -23,5 +23,12 @@ void main() {
       expect(ItemPriority.fromDbKey(''), ItemPriority.essential);
       expect(ItemPriority.fromDbKey('NICE_TO_HAVE'), ItemPriority.essential);
     });
+
+    test('round-trips every priority via dbKey and has non-empty labels', () {
+      for (final p in ItemPriority.values) {
+        expect(p.label.trim(), isNotEmpty);
+        expect(ItemPriority.fromDbKey(p.dbKey), p);
+      }
+    });
   });
 }
