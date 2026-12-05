@@ -160,5 +160,84 @@ void main() {
       final within30 = await dao.getUpcomingWithinDays(30, now: now);
       expect(within30.map((t) => t.name), ['Today', 'Day 7', 'Day 20']);
     });
+
+    test('getById returns null for unknown id and delete returns 0', () async {
+      expect(await dao.getById(999), isNull);
+      expect(await dao.delete(999), 0);
+    });
+
+    test('update throws ArgumentError when trip has no id', () async {
+      final unsaved = Trip(
+        name: 'No ID',
+        destination: 'Nowhere',
+        startDate: DateTime(2026, 12, 10),
+      );
+      await expectLater(dao.update(unsaved), throwsArgumentError);
+    });
+
+    test('queryTrips searches case-insensitively across both name and destination', () async {
+      await dao.insert(
+        Trip(
+          name: 'Alpine Express',
+          destination: 'Zermatt',
+          startDate: DateTime(2026, 12, 10),
+        ),
+      );
+      await dao.insert(
+        Trip(
+          name: 'Coastal Drive',
+          destination: 'Alpine Coast',
+          startDate: DateTime(2026, 12, 12),
+        ),
+      );
+
+      final matches = await dao.queryTrips(query: '  ALPINE  ');
+      expect(matches.map((t) => t.name), ['Alpine Express', 'Coastal Drive']);
+
+      final descMatches = await dao.queryTrips(
+        query: 'alpine',
+        ascending: false,
+      );
+      expect(descMatches.map((t) => t.name), ['Coastal Drive', 'Alpine Express']);
+    });
+
+    test('getAll orders ties on same startDate by insertion id', () async {
+      await dao.insert(
+        Trip(
+          name: 'First',
+          destination: 'A',
+          startDate: DateTime(2026, 12, 10),
+        ),
+      );
+      await dao.insert(
+        Trip(
+          name: 'Second',
+          destination: 'B',
+          startDate: DateTime(2026, 12, 10),
+        ),
+      );
+
+      final asc = await dao.getAll(ascending: true);
+      expect(asc.map((t) => t.name), ['First', 'Second']);
+      final desc = await dao.getAll(ascending: false);
+      expect(desc.map((t) => t.name), ['Second', 'First']);
+    });
+
+    test('update clears endDate to null when converted to single-day trip', () async {
+      final inserted = await dao.insert(
+        Trip(
+          name: 'Multi',
+          destination: 'Rome',
+          startDate: DateTime(2026, 12, 15),
+          endDate: DateTime(2026, 12, 18),
+        ),
+      );
+      final cleared = inserted.copyWith(clearEndDate: true);
+      expect(await dao.update(cleared), 1);
+
+      final reloaded = await dao.getById(inserted.id!);
+      expect(reloaded?.endDate, isNull);
+      expect(reloaded?.durationDays, 1);
+    });
   });
 }
