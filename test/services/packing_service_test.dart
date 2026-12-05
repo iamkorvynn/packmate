@@ -130,5 +130,96 @@ void main() {
       expect(progressAfterReset.packedCount, 0);
       expect(progressAfterReset.totalCount, template.items.length);
     });
+
+    test('renames and deletes packing lists and rejects invalid list edits', () async {
+      final second = await service.createList(tripId, 'Carry-on');
+      final renamed = await service.renameList(second, '  Cabin Bag  ');
+      expect(renamed.name, 'Cabin Bag');
+
+      final lists = await service.getListsForTrip(tripId);
+      expect(lists.map((l) => l.name), ['Main List', 'Cabin Bag']);
+
+      await expectLater(
+        service.renameList(renamed, '   '),
+        throwsArgumentError,
+      );
+      await service.deleteList(renamed.id!);
+      expect((await service.getListsForTrip(tripId)).length, 1);
+    });
+
+    test('throws ArgumentError when updating or toggling items without id', () async {
+      final unsaved = PackingItem(listId: listId, tripId: tripId, name: 'Hat');
+      await expectLater(service.updateItem(unsaved), throwsArgumentError);
+      await expectLater(service.toggleItemPacked(unsaved), throwsArgumentError);
+    });
+
+    test('updateItem rejects blank name or quantity < 1', () async {
+      final item = await service.addItem(
+        PackingItem(listId: listId, tripId: tripId, name: 'Gloves'),
+      );
+      await expectLater(
+        service.updateItem(item.copyWith(name: ' ')),
+        throwsArgumentError,
+      );
+      await expectLater(
+        service.updateItem(item.copyWith(quantity: 0)),
+        throwsArgumentError,
+      );
+    });
+
+    test('toggleItemPacked toggles both packed -> unpacked -> packed', () async {
+      final item = await service.addItem(
+        PackingItem(listId: listId, tripId: tripId, name: 'Book'),
+      );
+      final packed = await service.toggleItemPacked(item);
+      expect(packed.isPacked, isTrue);
+      final unpacked = await service.toggleItemPacked(packed);
+      expect(unpacked.isPacked, isFalse);
+    });
+
+    test('applyTemplate creates a list named after template when trip has none', () async {
+      await service.deleteList(listId);
+      expect(await service.getListsForTrip(tripId), isEmpty);
+
+      final template = TemplateCatalog.findById('road_trip')!;
+      final items = await service.applyTemplate(
+        tripId: tripId,
+        template: template,
+      );
+      expect(items.length, template.items.length);
+
+      final lists = await service.getListsForTrip(tripId);
+      expect(lists.length, 1);
+      expect(lists.first.name, 'Road trip');
+    });
+
+    test('groupByCategory preserves canonical PackingCategory order', () {
+      final items = [
+        PackingItem(
+          listId: listId,
+          tripId: tripId,
+          name: 'Snack',
+          category: PackingCategory.foodAndSnacks,
+        ),
+        PackingItem(
+          listId: listId,
+          tripId: tripId,
+          name: 'Shirt',
+          category: PackingCategory.clothes,
+        ),
+        PackingItem(
+          listId: listId,
+          tripId: tripId,
+          name: 'Passport',
+          category: PackingCategory.documents,
+        ),
+      ];
+      final grouped = service.groupByCategory(items);
+      expect(grouped.keys.toList(), [
+        PackingCategory.clothes,
+        PackingCategory.documents,
+        PackingCategory.foodAndSnacks,
+      ]);
+    });
   });
 }
