@@ -25,5 +25,43 @@ void main() {
       expect(restored, list);
       expect(restored.copyWith(name: 'Daypack').name, 'Daypack');
     });
+
+    test('supports equality and hashCode independent of timestamps', () {
+      final a = PackingList(
+        id: 1,
+        tripId: 4,
+        name: 'Backpack',
+        createdAt: DateTime(2026, 12, 1),
+        updatedAt: DateTime(2026, 12, 1),
+      );
+      final b = PackingList(
+        id: 1,
+        tripId: 4,
+        name: 'Backpack',
+        createdAt: DateTime(2026, 12, 5),
+        updatedAt: DateTime(2026, 12, 5),
+      );
+      expect(a, b);
+      expect(a.hashCode, b.hashCode);
+      expect(a == b.copyWith(name: 'Suitcase'), isFalse);
+      expect(a == b.copyWith(tripId: 5), isFalse);
+    });
+
+    test('toMap omits null id and validate rejects empty string', () {
+      final unsaved = PackingList(tripId: 2, name: 'Main List');
+      final map = unsaved.toMap();
+      expect(map.containsKey('id'), isFalse);
+      expect(map['trip_id'], 2);
+      expect(map['name'], 'Main List');
+      expect(PackingList(tripId: 2, name: '').validate(), 'List name is required.');
+    });
+
+    test('copyWith preserves id and tripId when updating name', () {
+      final list = PackingList(id: 9, tripId: 3, name: 'Carry-on');
+      final renamed = list.copyWith(name: '  Cabin Bag  ');
+      expect(renamed.id, 9);
+      expect(renamed.tripId, 3);
+      expect(renamed.name, 'Cabin Bag');
+    });
   });
 }
