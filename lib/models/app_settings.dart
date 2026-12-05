@@ -70,10 +70,12 @@ class AppSettings {
     final eveningHourRaw = int.tryParse(map[keyEveningReminderHour] ?? '');
 
     return AppSettings(
-      remindersEnabled: enabledRaw == null ? true : enabledRaw == '1',
+      remindersEnabled: _parseBool(enabledRaw, defaultValue: true),
       reminderLeadDays: (leadRaw != null && leadRaw >= 1) ? leadRaw : 3,
-      eveningBeforeReminderEnabled:
-          eveningRaw == null ? true : eveningRaw == '1',
+      eveningBeforeReminderEnabled: _parseBool(
+        eveningRaw,
+        defaultValue: true,
+      ),
       reminderHour: (hourRaw != null && hourRaw >= 0 && hourRaw <= 23)
           ? hourRaw
           : 9,
@@ -84,6 +86,14 @@ class AppSettings {
           ? eveningHourRaw
           : 19,
     );
+  }
+
+  static bool _parseBool(String? raw, {required bool defaultValue}) {
+    if (raw == null) return defaultValue;
+    final normalized = raw.trim().toLowerCase();
+    if (normalized == '1' || normalized == 'true') return true;
+    if (normalized == '0' || normalized == 'false') return false;
+    return defaultValue;
   }
 
   @override

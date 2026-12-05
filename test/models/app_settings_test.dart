@@ -76,5 +76,32 @@ void main() {
       expect(a.hashCode, b.hashCode);
       expect(a == c, isFalse);
     });
+
+    test('toSettingsMap serializes all expected string keys and values', () {
+      const settings = AppSettings(
+        remindersEnabled: true,
+        reminderLeadDays: 14,
+        eveningBeforeReminderEnabled: false,
+        reminderHour: 7,
+        eveningReminderHour: 21,
+      );
+      final map = settings.toSettingsMap();
+      expect(map[AppSettings.keyRemindersEnabled], '1');
+      expect(map[AppSettings.keyReminderLeadDays], '14');
+      expect(map[AppSettings.keyEveningBeforeEnabled], '0');
+      expect(map[AppSettings.keyReminderHour], '7');
+      expect(map[AppSettings.keyEveningReminderHour], '21');
+    });
+
+    test('fromSettingsMap accepts string 1/true and clamps negative lead days', () {
+      final parsed = AppSettings.fromSettingsMap({
+        AppSettings.keyRemindersEnabled: '1',
+        AppSettings.keyEveningBeforeEnabled: 'true',
+        AppSettings.keyReminderLeadDays: '-3',
+      });
+      expect(parsed.remindersEnabled, isTrue);
+      expect(parsed.eveningBeforeReminderEnabled, isTrue);
+      expect(parsed.reminderLeadDays, 3);
+    });
   });
 }
