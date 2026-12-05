@@ -68,6 +68,7 @@ class DashboardScreen extends StatelessWidget {
           ),
           floatingActionButton: FloatingActionButton.extended(
             key: const Key('dashboard_fab'),
+            heroTag: 'dashboard_add_trip_fab',
             onPressed: () => _openCreateTrip(context),
             icon: const Icon(Icons.add),
             label: const Text('Plan Trip'),

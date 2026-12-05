@@ -126,6 +126,7 @@ class _TripsScreenState extends State<TripsScreen> {
           ),
           floatingActionButton: FloatingActionButton.extended(
             key: const Key('add_trip_fab'),
+            heroTag: 'trips_add_trip_fab',
             onPressed: _openCreateTrip,
             icon: const Icon(Icons.add),
             label: const Text('Add Trip'),
