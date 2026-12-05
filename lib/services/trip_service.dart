@@ -97,4 +97,21 @@ class TripService {
       now: now,
     );
   }
+
+  /// Returns trips starting within the next [days] days, sorted soonest first.
+  Future<List<Trip>> getUpcomingTrips(int days, {DateTime? now}) {
+    return tripDao.getUpcomingWithinDays(days, now: now);
+  }
+
+  /// Returns the soonest non-past trip (ongoing or upcoming) for the dashboard.
+  Future<Trip?> getNextTrip({DateTime? now}) async {
+    final ref = now ?? DateTime.now();
+    final all = await tripDao.getAll(ascending: true);
+    for (final trip in all) {
+      if (trip.statusAt(ref) != TripStatus.past) {
+        return trip;
+      }
+    }
+    return null;
+  }
 }
