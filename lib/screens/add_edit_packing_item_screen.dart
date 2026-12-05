@@ -5,6 +5,7 @@ import '../models/packing_category.dart';
 import '../models/packing_item.dart';
 import '../models/packing_list.dart';
 import '../services/app_controller.dart';
+import '../widgets/confirmation_dialog.dart';
 import '../widgets/packing_category_icon.dart';
 
 /// Form screen for adding or editing a [PackingItem].
@@ -106,11 +107,38 @@ class _AddEditPackingItemScreenState extends State<AddEditPackingItemScreen> {
     }
   }
 
+  Future<void> _deleteItem() async {
+    final item = widget.existingItem;
+    if (item?.id == null) return;
+    final confirmed = await showConfirmationDialog(
+      context: context,
+      title: 'Delete item?',
+      message: 'Remove "${item!.name}" from this packing list?',
+      confirmLabel: 'Delete',
+      destructive: true,
+    );
+    if (!confirmed) return;
+
+    await widget.controller.deletePackingItem(item.id!);
+    if (mounted) {
+      Navigator.of(context).pop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.isEditing ? 'Edit Item' : 'Add Packing Item'),
+        actions: [
+          if (widget.isEditing)
+            IconButton(
+              key: const Key('delete_item_button'),
+              tooltip: 'Delete item',
+              icon: const Icon(Icons.delete_outline),
+              onPressed: _saving ? null : _deleteItem,
+            ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
