@@ -179,5 +179,111 @@ void main() {
       expect((await itemDao.getListProgress(listId)).packedCount, 0);
       expect((await itemDao.getOverallProgress()).packedCount, 0);
     });
+
+    test('insertBatch handles empty list and assigns sequential ids', () async {
+      expect(await itemDao.insertBatch(const []), isEmpty);
+
+      final inserted = await itemDao.insertBatch([
+        PackingItem(listId: listId, tripId: tripId, name: 'A'),
+        PackingItem(listId: listId, tripId: tripId, name: 'B'),
+      ]);
+      expect(inserted, hasLength(2));
+      expect(inserted[0].id, isNotNull);
+      expect(inserted[1].id, greaterThan(inserted[0].id!));
+    });
+
+    test('getById returns null for unknown id and update throws without id', () async {
+      expect(await itemDao.getById(9999), isNull);
+      expect(await itemDao.delete(9999), 0);
+      await expectLater(
+        itemDao.update(
+          PackingItem(listId: listId, tripId: tripId, name: 'No ID'),
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('getForList orders unpacked items before packed items and supports query', () async {
+      await itemDao.insertBatch([
+        PackingItem(
+          listId: listId,
+          tripId: tripId,
+          name: 'Rain Jacket',
+          category: PackingCategory.clothes,
+          isPacked: true,
+        ),
+        PackingItem(
+          listId: listId,
+          tripId: tripId,
+          name: 'Rain Boots',
+          category: PackingCategory.clothes,
+          isPacked: false,
+        ),
+      ]);
+
+      final results = await itemDao.getForList(listId, query: '  RAIN ');
+      expect(results.map((i) => i.name), ['Rain Boots', 'Rain Jacket']);
+
+      final packedOnly = await itemDao.getForList(
+        listId,
+        isPacked: true,
+        query: 'rain',
+      );
+      expect(packedOnly.map((i) => i.name), ['Rain Jacket']);
+    });
+
+    test('packAllInCategory and resetList do not affect other lists', () async {
+      final secondList = await listDao.insert(
+        PackingList(tripId: tripId, name: 'Second'),
+      );
+      await itemDao.insertBatch([
+        PackingItem(
+          listId: listId,
+          tripId: tripId,
+          name: 'Shirt',
+          category: PackingCategory.clothes,
+          isPacked: false,
+        ),
+        PackingItem(
+          listId: secondList.id!,
+          tripId: tripId,
+          name: 'Socks',
+          category: PackingCategory.clothes,
+          isPacked: true,
+        ),
+      ]);
+
+      await itemDao.packAllInCategory(listId, PackingCategory.clothes);
+      expect((await itemDao.getListProgress(listId)).packedCount, 1);
+
+      await itemDao.resetList(listId);
+      expect((await itemDao.getListProgress(listId)).packedCount, 0);
+      expect((await itemDao.getListProgress(secondList.id!)).packedCount, 1);
+    });
+
+    test('getForTrip searches across all lists for that trip only', () async {
+      final list2 = await listDao.insert(
+        PackingList(tripId: tripId, name: 'Daypack'),
+      );
+      final otherTrip = await tripDao.insert(
+        Trip(
+          name: 'Lisbon',
+          destination: 'Portugal',
+          startDate: DateTime(2026, 12, 28),
+        ),
+      );
+      final otherList = await listDao.insert(
+        PackingList(tripId: otherTrip.id!, name: 'Main'),
+      );
+
+      await itemDao.insertBatch([
+        PackingItem(listId: listId, tripId: tripId, name: 'USB Hub'),
+        PackingItem(listId: list2.id!, tripId: tripId, name: 'USB Cable'),
+        PackingItem(listId: otherList.id!, tripId: otherTrip.id!, name: 'USB Drive'),
+      ]);
+
+      final tripMatches = await itemDao.getForTrip(tripId, query: 'usb');
+      expect(tripMatches.map((i) => i.name), ['USB Hub', 'USB Cable']);
+    });
   });
 }
