@@ -75,5 +75,68 @@ void main() {
       expect(textWidget.style?.decoration, TextDecoration.lineThrough);
       expect(find.text('Nice to have'), findsOneWidget);
     });
+
+    testWidgets('tapping row body invokes onToggle and hides optional action buttons', (
+      tester,
+    ) async {
+      var toggleCount = 0;
+      final item = PackingItem(
+        id: 3,
+        listId: 1,
+        tripId: 1,
+        name: 'Passport',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: Scaffold(
+            body: PackingItemTile(
+              item: item,
+              onToggle: () => toggleCount++,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byIcon(Icons.edit_outlined), findsNothing);
+      expect(find.byIcon(Icons.delete_outline), findsNothing);
+
+      await tester.tap(find.text('Passport'));
+      expect(toggleCount, 1);
+    });
+
+    testWidgets('unpacked item has no strikethrough and renders in dark theme', (
+      tester,
+    ) async {
+      final item = PackingItem(
+        id: 4,
+        listId: 1,
+        tripId: 1,
+        name: 'Toothbrush',
+        quantity: 1,
+        isPacked: false,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme(),
+          home: Scaffold(
+            body: PackingItemTile(
+              item: item,
+              onToggle: () {},
+              onEdit: () {},
+              onDelete: () {},
+            ),
+          ),
+        ),
+      );
+
+      final textWidget = tester.widget<Text>(find.text('Toothbrush'));
+      expect(textWidget.style?.decoration, isNot(TextDecoration.lineThrough));
+      expect(find.text('x1'), findsOneWidget);
+      expect(find.byTooltip('Edit item'), findsOneWidget);
+      expect(find.byTooltip('Delete item'), findsOneWidget);
+    });
   });
 }
