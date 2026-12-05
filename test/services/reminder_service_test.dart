@@ -193,5 +193,105 @@ void main() {
       );
       expect(scheduler.scheduled, isEmpty);
     });
+
+    test('assigns distinct deterministic notification ids per trip', () {
+      expect(ReminderService.leadNotificationId(1), 11);
+      expect(ReminderService.eveningNotificationId(1), 12);
+      expect(ReminderService.leadNotificationId(2), 21);
+      expect(ReminderService.eveningNotificationId(2), 22);
+      expect(
+        ReminderService.leadNotificationId(1),
+        isNot(ReminderService.eveningNotificationId(1)),
+      );
+    });
+
+    test('returns empty and skips scheduling when trip has null id', () async {
+      final unsaved = Trip(
+        name: 'Unsaved',
+        destination: 'Oslo',
+        startDate: DateTime(2026, 12, 20),
+      );
+      expect(
+        service.computeRemindersForTrip(
+          unsaved,
+          const AppSettings(),
+          now: DateTime(2026, 12, 5),
+        ),
+        isEmpty,
+      );
+      await service.syncTripReminders(
+        unsaved,
+        const AppSettings(),
+        now: DateTime(2026, 12, 5),
+      );
+      expect(scheduler.scheduled, isEmpty);
+    });
+
+    test('does not schedule reminder when scheduledAt equals now exactly', () async {
+      final trip = Trip(
+        id: 4,
+        name: 'Exact Boundary',
+        destination: 'Prague',
+        startDate: DateTime(2026, 12, 10),
+      );
+      const settings = AppSettings(
+        reminderLeadDays: 3,
+        eveningBeforeReminderEnabled: false,
+        reminderHour: 9,
+      );
+      final exactTime = DateTime(2026, 12, 7, 9, 0);
+      final computed = service.computeRemindersForTrip(
+        trip,
+        settings,
+        now: exactTime,
+      );
+      expect(computed, isEmpty);
+    });
+
+    test('sorts reminders chronologically when leadTime is after eveningBefore', () {
+      final trip = Trip(
+        id: 9,
+        name: 'Sorted',
+        destination: 'Zurich',
+        startDate: DateTime(2026, 12, 10),
+      );
+      const settings = AppSettings(
+        reminderLeadDays: 1,
+        reminderHour: 21,
+        eveningBeforeReminderEnabled: true,
+        eveningReminderHour: 19,
+      );
+      final reminders = service.computeRemindersForTrip(
+        trip,
+        settings,
+        now: DateTime(2026, 12, 1, 8, 0),
+      );
+      expect(reminders.length, 2);
+      expect(reminders[0].kind, ReminderKind.eveningBefore);
+      expect(reminders[1].kind, ReminderKind.leadTime);
+      expect(reminders[1].title, 'Sorted starts tomorrow');
+    });
+
+    test('cancelAllReminders delegates to scheduler cancelAll', () async {
+      await service.cancelAllReminders();
+      expect(scheduler.cancelAllCount, 1);
+    });
+
+    test('nextReminderForTrip returns null when all reminders are in past', () {
+      final pastTrip = Trip(
+        id: 3,
+        name: 'Old Trip',
+        destination: 'Athens',
+        startDate: DateTime(2026, 11, 10),
+      );
+      expect(
+        service.nextReminderForTrip(
+          pastTrip,
+          const AppSettings(),
+          now: DateTime(2026, 12, 5),
+        ),
+        isNull,
+      );
+    });
   });
 }
