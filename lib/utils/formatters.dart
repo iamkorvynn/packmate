@@ -63,3 +63,31 @@ class DateFormatter {
     return daysAgo == 1 ? '1 day ago' : '$daysAgo days ago';
   }
 }
+
+/// Formatting helpers for packing counts, percentages, and trip durations.
+class ProgressFormatter {
+  const ProgressFormatter._();
+
+  /// Computes completion percentage in `0..100` from [packed] and [total].
+  static int percentInt(int packed, int total) {
+    if (total <= 0) return 0;
+    final clamped = packed.clamp(0, total);
+    return ((clamped / total) * 100).round();
+  }
+
+  /// Formats `packed / total` item count summary.
+  static String formatRatio(int packed, int total) {
+    return '$packed/$total packed';
+  }
+
+  /// Formats `packed / total (pct%)` summary.
+  static String formatSummary(int packed, int total) {
+    final pct = percentInt(packed, total);
+    return '$packed/$total ($pct%)';
+  }
+
+  /// Formats a trip duration in days (e.g. `1 day`, `4 days`).
+  static String formatDuration(int days) {
+    return days == 1 ? '1 day' : '$days days';
+  }
+}
