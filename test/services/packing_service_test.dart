@@ -8,6 +8,7 @@ import 'package:packmate/models/packing_category.dart';
 import 'package:packmate/models/packing_item.dart';
 import 'package:packmate/models/trip.dart';
 import 'package:packmate/services/packing_service.dart';
+import 'package:packmate/services/template_catalog.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
@@ -95,6 +96,39 @@ void main() {
       expect(progress.packedCount, 1);
       expect(progress.totalCount, 1);
       expect(progress.isComplete, isTrue);
+    });
+
+    test('applies template into list, groups by category, packs all, and resets', () async {
+      final template = TemplateCatalog.findById('weekend_trip')!;
+      final copied = await service.applyTemplate(
+        tripId: tripId,
+        listId: listId,
+        template: template,
+      );
+      expect(copied.length, template.items.length);
+      expect(copied.every((i) => !i.isPacked), isTrue);
+
+      // Copied items can be edited freely
+      final first = copied.first;
+      await service.updateItem(first.copyWith(quantity: 5));
+      expect((await service.getItemsForList(listId)).first.quantity, 5);
+
+      final items = await service.getItemsForList(listId);
+      final grouped = service.groupByCategory(items);
+      expect(grouped.containsKey(PackingCategory.clothes), isTrue);
+      expect(grouped.containsKey(PackingCategory.medicines), isFalse);
+
+      await service.packAllInCategory(listId, PackingCategory.clothes);
+      final clothesAfter = await service.getItemsForList(
+        listId,
+        category: PackingCategory.clothes,
+      );
+      expect(clothesAfter.every((i) => i.isPacked), isTrue);
+
+      await service.resetList(listId);
+      final progressAfterReset = await service.getListProgress(listId);
+      expect(progressAfterReset.packedCount, 0);
+      expect(progressAfterReset.totalCount, template.items.length);
     });
   });
 }
