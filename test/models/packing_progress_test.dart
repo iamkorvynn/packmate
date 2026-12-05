@@ -24,5 +24,37 @@ void main() {
       expect(complete.isComplete, isTrue);
       expect(complete.needsPacking, isFalse);
     });
+
+    test('clamps fraction when packedCount exceeds totalCount or is negative', () {
+      const over = PackingProgress(packedCount: 7, totalCount: 5);
+      expect(over.fraction, 1.0);
+      expect(over.percent, 100);
+      expect(over.isComplete, isTrue);
+
+      const under = PackingProgress(packedCount: -2, totalCount: 5);
+      expect(under.fraction, 0.0);
+      expect(under.percent, 0);
+      expect(under.isComplete, isFalse);
+      expect(under.needsPacking, isTrue);
+    });
+
+    test('handles zero packed out of positive total', () {
+      const nonePacked = PackingProgress(packedCount: 0, totalCount: 4);
+      expect(nonePacked.fraction, 0.0);
+      expect(nonePacked.percent, 0);
+      expect(nonePacked.isEmpty, isFalse);
+      expect(nonePacked.isComplete, isFalse);
+      expect(nonePacked.needsPacking, isTrue);
+    });
+
+    test('supports value equality and hashCode', () {
+      const a = PackingProgress(packedCount: 3, totalCount: 6);
+      const b = PackingProgress(packedCount: 3, totalCount: 6);
+      const c = PackingProgress(packedCount: 4, totalCount: 6);
+      expect(a, b);
+      expect(a.hashCode, b.hashCode);
+      expect(a == c, isFalse);
+      expect(const PackingProgress(packedCount: 0, totalCount: 0), PackingProgress.empty);
+    });
   });
 }
