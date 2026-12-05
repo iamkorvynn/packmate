@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:packmate/database/database_helper.dart';
 import 'package:packmate/models/travel_mode.dart';
 import 'package:packmate/models/trip.dart';
+import 'package:packmate/screens/add_edit_trip_screen.dart';
+import 'package:packmate/screens/trip_detail_screen.dart';
 import 'package:packmate/screens/trips_screen.dart';
 import 'package:packmate/services/app_controller.dart';
 import 'package:packmate/services/notification_scheduler.dart';
@@ -138,6 +140,176 @@ void main() {
       final firstCardY = tester.getTopLeft(find.text('Kyoto Rail')).dy;
       final secondCardY = tester.getTopLeft(find.text('Paris Flight')).dy;
       expect(firstCardY, lessThan(secondCardY));
+    });
+
+    testWidgets('clears search via clear icon button', (tester) async {
+      await tester.runAsync(() async {
+        await controller.initialize();
+        await controller.createTrip(
+          Trip(
+            name: 'Berlin Trip',
+            destination: 'Germany',
+            startDate: DateTime(2026, 12, 10),
+          ),
+        );
+        await controller.createTrip(
+          Trip(
+            name: 'Seoul Trip',
+            destination: 'South Korea',
+            startDate: DateTime(2026, 12, 15),
+          ),
+        );
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: TripsScreen(controller: controller),
+        ),
+      );
+
+      await tester.enterText(find.byKey(const Key('trip_search_field')), 'berlin');
+      await tester.pump();
+      expect(find.text('Berlin Trip'), findsOneWidget);
+      expect(find.text('Seoul Trip'), findsNothing);
+
+      await tester.tap(find.byTooltip('Clear search'));
+      await tester.pump();
+      expect(find.text('Berlin Trip'), findsOneWidget);
+      expect(find.text('Seoul Trip'), findsOneWidget);
+    });
+
+    testWidgets('filters by Ongoing status and Road/Other travel modes', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await controller.initialize();
+        await controller.createTrip(
+          Trip(
+            name: 'Ongoing Drive',
+            destination: 'Austin',
+            startDate: DateTime(2026, 12, 4),
+            endDate: DateTime(2026, 12, 6),
+            travelMode: TravelMode.road,
+          ),
+        );
+        await controller.createTrip(
+          Trip(
+            name: 'Ferry Crossing',
+            destination: 'Helsinki',
+            startDate: DateTime(2026, 12, 14),
+            travelMode: TravelMode.other,
+          ),
+        );
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: TripsScreen(controller: controller),
+        ),
+      );
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Ongoing'));
+      await tester.pump();
+      expect(find.text('Ongoing Drive'), findsOneWidget);
+      expect(find.text('Ferry Crossing'), findsNothing);
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'All statuses'));
+      await tester.pump();
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Other'));
+      await tester.pump();
+      expect(find.text('Ferry Crossing'), findsOneWidget);
+      expect(find.text('Ongoing Drive'), findsNothing);
+    });
+
+    testWidgets('deletes trip from card popup menu only after confirmation', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await controller.initialize();
+        await controller.createTrip(
+          Trip(
+            name: 'Prague',
+            destination: 'Czechia',
+            startDate: DateTime(2026, 12, 12),
+          ),
+        );
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: TripsScreen(controller: controller),
+        ),
+      );
+
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Delete trip'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(controller.trips.length, 1);
+
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Delete trip'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Delete'));
+
+      for (var i = 0; i < 30; i++) {
+        if (controller.trips.isEmpty) break;
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump();
+      }
+      expect(controller.trips, isEmpty);
+      expect(find.text('No trips planned yet'), findsOneWidget);
+    });
+
+    testWidgets('navigates to TripDetailScreen and AddEditTripScreen from TripsScreen', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await controller.initialize();
+        await controller.createTrip(
+          Trip(
+            name: 'Madrid',
+            destination: 'Spain',
+            startDate: DateTime(2026, 12, 18),
+          ),
+        );
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: TripsScreen(controller: controller),
+        ),
+      );
+
+      await tester.tap(find.text('Madrid'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(TripDetailScreen), findsOneWidget);
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.byType(TripDetailScreen), findsNothing);
+
+      await tester.tap(find.byKey(const Key('add_trip_fab')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.byType(AddEditTripScreen), findsOneWidget);
     });
   });
 }
