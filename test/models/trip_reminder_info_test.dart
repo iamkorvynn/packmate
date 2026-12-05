@@ -25,5 +25,58 @@ void main() {
       expect(a.hashCode, b.hashCode);
       expect(ReminderKind.eveningBefore.label, 'Packing deadline');
     });
+
+    test('ReminderKind labels cover both reminder kinds', () {
+      expect(ReminderKind.leadTime.label, 'Lead-time reminder');
+      expect(ReminderKind.eveningBefore.label, 'Packing deadline');
+    });
+
+    test('value equality distinguishes notificationId, kind, scheduledAt, and text', () {
+      final at = DateTime(2026, 12, 10, 9, 0);
+      final base = TripReminderInfo(
+        notificationId: 11,
+        tripId: 1,
+        kind: ReminderKind.leadTime,
+        scheduledAt: at,
+        title: 'Trip soon',
+        body: 'Body',
+      );
+      expect(
+        base ==
+            TripReminderInfo(
+              notificationId: 12,
+              tripId: 1,
+              kind: ReminderKind.leadTime,
+              scheduledAt: at,
+              title: 'Trip soon',
+              body: 'Body',
+            ),
+        isFalse,
+      );
+      expect(
+        base ==
+            TripReminderInfo(
+              notificationId: 11,
+              tripId: 1,
+              kind: ReminderKind.eveningBefore,
+              scheduledAt: at,
+              title: 'Trip soon',
+              body: 'Body',
+            ),
+        isFalse,
+      );
+      expect(
+        base ==
+            TripReminderInfo(
+              notificationId: 11,
+              tripId: 1,
+              kind: ReminderKind.leadTime,
+              scheduledAt: DateTime(2026, 12, 11, 9, 0),
+              title: 'Trip soon',
+              body: 'Body',
+            ),
+        isFalse,
+      );
+    });
   });
 }
