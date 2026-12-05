@@ -10,5 +10,16 @@ void main() {
         'Past',
       ]);
     });
+
+    test('provides exactly three statuses in chronological order', () {
+      expect(TripStatus.values, [
+        TripStatus.upcoming,
+        TripStatus.ongoing,
+        TripStatus.past,
+      ]);
+      expect(TripStatus.upcoming.label, 'Upcoming');
+      expect(TripStatus.ongoing.label, 'Ongoing');
+      expect(TripStatus.past.label, 'Past');
+    });
   });
 }
