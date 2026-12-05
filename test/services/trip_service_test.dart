@@ -5,6 +5,7 @@ import 'package:packmate/database/settings_dao.dart';
 import 'package:packmate/database/trip_dao.dart';
 import 'package:packmate/models/travel_mode.dart';
 import 'package:packmate/models/trip.dart';
+import 'package:packmate/models/trip_status.dart';
 import 'package:packmate/services/notification_scheduler.dart';
 import 'package:packmate/services/reminder_service.dart';
 import 'package:packmate/services/trip_service.dart';
@@ -187,6 +188,114 @@ void main() {
         scheduler.scheduled[ReminderService.leadNotificationId(updated.id!)],
         DateTime(2026, 12, 11, 9, 0),
       );
+    });
+
+    test('createTrip with createDefaultList=false creates zero lists', () async {
+      final created = await service.createTrip(
+        Trip(
+          name: 'Empty Trip',
+          destination: 'Geneva',
+          startDate: DateTime(2026, 12, 12),
+        ),
+        createDefaultList: false,
+      );
+      expect(await listDao.getForTrip(created.id!), isEmpty);
+    });
+
+    test('updateTrip rejects missing id and invalid end date', () async {
+      await expectLater(
+        service.updateTrip(
+          Trip(
+            name: 'No Id',
+            destination: 'Lima',
+            startDate: DateTime(2026, 12, 10),
+          ),
+        ),
+        throwsArgumentError,
+      );
+
+      final created = await service.createTrip(
+        Trip(
+          name: 'Valid',
+          destination: 'Lima',
+          startDate: DateTime(2026, 12, 10),
+        ),
+      );
+      await expectLater(
+        service.updateTrip(
+          created.copyWith(endDate: DateTime(2026, 12, 5)),
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('getNextTrip prioritizes ongoing trip before later upcoming trip', () async {
+      final now = DateTime(2026, 12, 5, 10, 0);
+      await service.createTrip(
+        Trip(
+          name: 'Ongoing',
+          destination: 'Chicago',
+          startDate: DateTime(2026, 12, 3),
+          endDate: DateTime(2026, 12, 6),
+        ),
+        now: now,
+      );
+      await service.createTrip(
+        Trip(
+          name: 'Upcoming',
+          destination: 'Miami',
+          startDate: DateTime(2026, 12, 8),
+        ),
+        now: now,
+      );
+
+      final next = await service.getNextTrip(now: now);
+      expect(next?.name, 'Ongoing');
+    });
+
+    test('getNextTrip returns null when only past trips exist', () async {
+      final now = DateTime(2026, 12, 5, 10, 0);
+      await service.createTrip(
+        Trip(
+          name: 'Old',
+          destination: 'Oslo',
+          startDate: DateTime(2026, 11, 1),
+          endDate: DateTime(2026, 11, 3),
+        ),
+        now: now,
+      );
+      expect(await service.getNextTrip(now: now), isNull);
+    });
+
+    test('getTrips passes through search, mode, status, and descending order', () async {
+      final now = DateTime(2026, 12, 5, 10, 0);
+      await service.createTrip(
+        Trip(
+          name: 'Road 1',
+          destination: 'Austin',
+          startDate: DateTime(2026, 12, 10),
+          travelMode: TravelMode.road,
+        ),
+        now: now,
+      );
+      await service.createTrip(
+        Trip(
+          name: 'Road 2',
+          destination: 'Austin',
+          startDate: DateTime(2026, 12, 20),
+          travelMode: TravelMode.road,
+        ),
+        now: now,
+      );
+
+      final desc = await service.getTrips(
+        query: 'austin',
+        travelMode: TravelMode.road,
+        status: TripStatus.upcoming,
+        ascending: false,
+        now: now,
+      );
+      expect(desc.map((t) => t.name), ['Road 2', 'Road 1']);
     });
   });
 }
