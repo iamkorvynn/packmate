@@ -113,5 +113,85 @@ void main() {
       );
       expect(scheduler.scheduled, isEmpty);
     });
+
+    test('respects master toggle, evening toggle, and trip cancellation', () async {
+      final now = DateTime(2026, 12, 1, 8, 0);
+      final trip = Trip(
+        id: 8,
+        name: 'Rome',
+        destination: 'Italy',
+        startDate: DateTime(2026, 12, 12),
+      );
+
+      await service.syncTripReminders(
+        trip,
+        const AppSettings(
+          remindersEnabled: true,
+          reminderLeadDays: 3,
+          eveningBeforeReminderEnabled: false,
+        ),
+        now: now,
+      );
+      expect(
+        scheduler.scheduled.keys,
+        [ReminderService.leadNotificationId(8)],
+      );
+
+      await service.cancelTripReminders(8);
+      expect(scheduler.scheduled, isEmpty);
+
+      await service.syncTripReminders(
+        trip,
+        const AppSettings(remindersEnabled: false),
+        now: now,
+      );
+      expect(scheduler.scheduled, isEmpty);
+    });
+
+    test('rescheduleAllTrips clears stale schedules and applies new lead days', () async {
+      final now = DateTime(2026, 12, 1, 8, 0);
+      final trips = [
+        Trip(
+          id: 1,
+          name: 'Trip 1',
+          destination: 'Lisbon',
+          startDate: DateTime(2026, 12, 10),
+        ),
+        Trip(
+          id: 2,
+          name: 'Trip 2',
+          destination: 'Madrid',
+          startDate: DateTime(2026, 12, 2),
+        ),
+      ];
+
+      await service.rescheduleAllTrips(
+        trips,
+        const AppSettings(remindersEnabled: true, reminderLeadDays: 7),
+        now: now,
+      );
+      expect(scheduler.cancelAllCount, 1);
+      // Trip 1: 7 days before Dec 10 is Dec 3 (future) + Dec 9 eve (future)
+      // Trip 2: 7 days before Dec 2 is past; eve Nov 30 is past; only Dec 1 19:00? Nov 30 is past.
+      expect(
+        scheduler.scheduled[ReminderService.leadNotificationId(1)],
+        DateTime(2026, 12, 3, 9, 0),
+      );
+      expect(
+        scheduler.scheduled[ReminderService.eveningNotificationId(1)],
+        DateTime(2026, 12, 9, 19, 0),
+      );
+      expect(
+        scheduler.scheduled.containsKey(ReminderService.leadNotificationId(2)),
+        isFalse,
+      );
+
+      await service.rescheduleAllTrips(
+        trips,
+        const AppSettings(remindersEnabled: false),
+        now: now,
+      );
+      expect(scheduler.scheduled, isEmpty);
+    });
   });
 }
