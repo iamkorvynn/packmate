@@ -1,30 +1,51 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:packmate/app.dart';
+import 'package:packmate/database/database_helper.dart';
+import 'package:packmate/services/app_controller.dart';
+import 'package:packmate/services/notification_scheduler.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-import 'package:packmate/main.dart';
+class _FakeScheduler implements NotificationScheduler {
+  @override
+  Future<void> cancel(int id) async {}
+
+  @override
+  Future<void> cancelAll() async {}
+
+  @override
+  Future<void> initialize() async {}
+
+  @override
+  Future<void> schedule({
+    required int id,
+    required String title,
+    required String body,
+    required DateTime scheduledAt,
+    String? payload,
+  }) async {}
+}
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  sqfliteFfiInit();
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  testWidgets('PackMateApp boots empty without demo data', (tester) async {
+    final dbHelper = DatabaseHelper(
+      databaseFactoryOverride: databaseFactoryFfi,
+      pathOverride: inMemoryDatabasePath,
+    );
+    final controller = AppController.create(
+      dbHelper: dbHelper,
+      scheduler: _FakeScheduler(),
+      clock: () => DateTime(2026, 12, 5, 9, 0),
+    );
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+    await tester.runAsync(() => controller.initialize());
+    await tester.pumpWidget(PackMateApp(controller: controller));
     await tester.pump();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('PackMate'), findsOneWidget);
+    expect(find.text('No upcoming trips yet'), findsOneWidget);
+
+    await tester.runAsync(() => dbHelper.close());
   });
 }
