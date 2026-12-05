@@ -204,5 +204,37 @@ void main() {
 
       expect(controller.trips, isEmpty);
     });
+
+    testWidgets('shows and updates trip duration preview chip', (tester) async {
+      late Trip created;
+      await tester.runAsync(() async {
+        await controller.initialize();
+        created = await controller.createTrip(
+          Trip(
+            name: 'Autumn Tour',
+            destination: 'Kyoto',
+            startDate: DateTime(2026, 12, 10),
+            endDate: DateTime(2026, 12, 14),
+          ),
+        );
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: AddEditTripScreen(
+            controller: controller,
+            existingTrip: created,
+          ),
+        ),
+      );
+
+      expect(find.byKey(const Key('trip_duration_chip')), findsOneWidget);
+      expect(find.text('Duration: 5 days'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('clear_end_date_button')));
+      await tester.pump();
+      expect(find.text('Duration: 1 day (single-day trip)'), findsOneWidget);
+    });
   });
 }
