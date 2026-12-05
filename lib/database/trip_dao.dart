@@ -1,4 +1,7 @@
+import '../models/travel_mode.dart';
 import '../models/trip.dart';
+import '../models/trip_status.dart';
+import '../utils/date_utils.dart';
 import 'database_helper.dart';
 import 'database_schema.dart';
 
@@ -61,5 +64,60 @@ class TripDao {
       where: 'id = ?',
       whereArgs: [id],
     );
+  }
+
+  /// Queries trips filtered by search [query], [travelMode], and [status],
+  /// sorted by start date.
+  Future<List<Trip>> queryTrips({
+    String query = '',
+    TravelMode? travelMode,
+    TripStatus? status,
+    bool ascending = true,
+    DateTime? now,
+  }) async {
+    final db = await _dbHelper.database;
+    final whereParts = <String>[];
+    final whereArgs = <Object?>[];
+
+    final trimmed = query.trim();
+    if (trimmed.isNotEmpty) {
+      final like = '%${trimmed.toLowerCase()}%';
+      whereParts.add('(LOWER(name) LIKE ? OR LOWER(destination) LIKE ?)');
+      whereArgs.addAll([like, like]);
+    }
+    if (travelMode != null) {
+      whereParts.add('travel_mode = ?');
+      whereArgs.add(travelMode.dbKey);
+    }
+
+    final order = ascending ? 'ASC' : 'DESC';
+    final rows = await db.query(
+      DatabaseSchema.tableTrips,
+      where: whereParts.isEmpty ? null : whereParts.join(' AND '),
+      whereArgs: whereArgs.isEmpty ? null : whereArgs,
+      orderBy: 'start_date $order, id $order',
+    );
+    final trips = rows.map(Trip.fromMap);
+    if (status == null) return trips.toList();
+    final ref = now ?? DateTime.now();
+    return trips.where((t) => t.statusAt(ref) == status).toList();
+  }
+
+  /// Returns trips starting within the next [days] local calendar days
+  /// (including today), sorted by soonest start date.
+  Future<List<Trip>> getUpcomingWithinDays(int days, {DateTime? now}) async {
+    final ref = DateUtilsX.localDay(now ?? DateTime.now());
+    final endLimit = DateUtilsX.addDays(ref, days);
+    final startMillis = DateUtilsX.toUtcMillis(ref);
+    final endMillis = DateUtilsX.toUtcMillis(endLimit);
+
+    final db = await _dbHelper.database;
+    final rows = await db.query(
+      DatabaseSchema.tableTrips,
+      where: 'start_date >= ? AND start_date <= ?',
+      whereArgs: [startMillis, endMillis],
+      orderBy: 'start_date ASC, id ASC',
+    );
+    return rows.map(Trip.fromMap).toList();
   }
 }
