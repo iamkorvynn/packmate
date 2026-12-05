@@ -25,5 +25,45 @@ void main() {
       expect(find.text('Ongoing'), findsOneWidget);
       expect(find.text('Past'), findsOneWidget);
     });
+
+    testWidgets('uses distinct semantic colors for each TripStatus', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: const Scaffold(
+            body: Row(
+              children: [
+                TripStatusBadge(status: TripStatus.upcoming),
+                TripStatusBadge(status: TripStatus.ongoing),
+                TripStatusBadge(status: TripStatus.past),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      final upcomingText = tester.widget<Text>(find.text('Upcoming'));
+      final ongoingText = tester.widget<Text>(find.text('Ongoing'));
+      final pastText = tester.widget<Text>(find.text('Past'));
+
+      expect(upcomingText.style?.color, AppTheme.statusUpcoming);
+      expect(ongoingText.style?.color, AppTheme.statusOngoing);
+      expect(pastText.style?.color, AppTheme.statusPast);
+    });
+
+    testWidgets('renders cleanly in dark theme', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme(),
+          home: const Scaffold(
+            body: TripStatusBadge(status: TripStatus.ongoing),
+          ),
+        ),
+      );
+
+      expect(find.text('Ongoing'), findsOneWidget);
+    });
   });
 }
