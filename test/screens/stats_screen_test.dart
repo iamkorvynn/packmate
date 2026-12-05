@@ -251,5 +251,85 @@ void main() {
       expect(find.text('1 ongoing'), findsOneWidget);
       expect(find.text('1 upcoming'), findsOneWidget);
     });
+
+    testWidgets('renders dark theme and multiple monthly trip rows in order', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await controller.initialize();
+        await controller.createTrip(
+          Trip(
+            name: 'Jan 27',
+            destination: 'Tokyo',
+            startDate: DateTime(2027, 1, 10),
+          ),
+        );
+        await controller.createTrip(
+          Trip(
+            name: 'Dec 26 A',
+            destination: 'Tokyo',
+            startDate: DateTime(2026, 12, 12),
+          ),
+        );
+        await controller.createTrip(
+          Trip(
+            name: 'Dec 26 B',
+            destination: 'Paris',
+            startDate: DateTime(2026, 12, 20),
+          ),
+        );
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme(),
+          home: StatsScreen(controller: controller),
+        ),
+      );
+
+      await tester.drag(find.byType(ListView), const Offset(0, -400));
+      await tester.pump();
+
+      expect(find.text('December 2026'), findsOneWidget);
+      expect(find.text('January 2027'), findsOneWidget);
+      final decY = tester.getTopLeft(find.text('December 2026')).dy;
+      final janY = tester.getTopLeft(find.text('January 2027')).dy;
+      expect(decY, lessThan(janY));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('shows zero packed items subtitle when items exist but none packed', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await controller.initialize();
+        final trip = await controller.createTrip(
+          Trip(
+            name: 'Rome',
+            destination: 'Italy',
+            startDate: DateTime(2026, 12, 19),
+          ),
+        );
+        final lists = await controller.packingService.getListsForTrip(trip.id!);
+        await controller.addPackingItem(
+          PackingItem(
+            listId: lists.first.id!,
+            tripId: trip.id!,
+            name: 'Sunglasses',
+            isPacked: false,
+          ),
+        );
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: StatsScreen(controller: controller),
+        ),
+      );
+
+      expect(find.text('0%'), findsOneWidget);
+      expect(find.text('of 1 total'), findsOneWidget);
+    });
   });
 }

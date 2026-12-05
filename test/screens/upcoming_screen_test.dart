@@ -206,5 +206,78 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
       expect(find.byType(TripDetailScreen), findsOneWidget);
     });
+
+    testWidgets('excludes ongoing trips started before today while keeping today trip', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await controller.initialize();
+        await controller.createTrip(
+          Trip(
+            name: 'Ongoing Started Earlier',
+            destination: 'Chicago',
+            startDate: DateTime(2026, 12, 3),
+            endDate: DateTime(2026, 12, 7),
+          ),
+        );
+        await controller.createTrip(
+          Trip(
+            name: 'Departs Today',
+            destination: 'Seattle',
+            startDate: DateTime(2026, 12, 5),
+          ),
+        );
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: UpcomingScreen(controller: controller),
+        ),
+      );
+
+      expect(find.text('Ongoing Started Earlier'), findsNothing);
+      expect(find.text('Departs Today'), findsOneWidget);
+    });
+
+    testWidgets('updates readiness banner live when upcoming item is packed', (
+      tester,
+    ) async {
+      late PackingItem item;
+      await tester.runAsync(() async {
+        await controller.initialize();
+        final trip = await controller.createTrip(
+          Trip(
+            name: 'Quick Hop',
+            destination: 'Portland',
+            startDate: DateTime(2026, 12, 7),
+          ),
+        );
+        final lists = await controller.packingService.getListsForTrip(trip.id!);
+        item = await controller.addPackingItem(
+          PackingItem(
+            listId: lists.first.id!,
+            tripId: trip.id!,
+            name: 'Jacket',
+            isPacked: false,
+          ),
+        );
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme(),
+          home: UpcomingScreen(controller: controller),
+        ),
+      );
+
+      expect(find.text('1 of 1 upcoming trip needs packing'), findsOneWidget);
+
+      await tester.runAsync(() => controller.toggleItemPacked(item));
+      await tester.pump();
+
+      expect(find.text('All 1 upcoming trip is packed and ready!'), findsOneWidget);
+      expect(find.text('Needs packing'), findsNothing);
+    });
   });
 }

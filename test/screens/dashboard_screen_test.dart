@@ -302,5 +302,74 @@ void main() {
       expect(find.text('100%'), findsOneWidget);
       expect(find.text('1/1 packed'), findsOneWidget);
     });
+
+    testWidgets('shows travel mode, date range, and reminder details in dark theme', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await controller.initialize();
+        final t = await controller.createTrip(
+          Trip(
+            name: 'Winter Rail',
+            destination: 'Zurich',
+            startDate: DateTime(2026, 12, 12),
+            endDate: DateTime(2026, 12, 15),
+            travelMode: TravelMode.train,
+          ),
+        );
+        final lists = await controller.packingService.getListsForTrip(t.id!);
+        await controller.addPackingItem(
+          PackingItem(
+            listId: lists.first.id!,
+            tripId: t.id!,
+            name: 'Coat',
+            isPacked: true,
+          ),
+        );
+        await controller.addPackingItem(
+          PackingItem(
+            listId: lists.first.id!,
+            tripId: t.id!,
+            name: 'Gloves',
+            isPacked: false,
+          ),
+        );
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme(),
+          home: DashboardScreen(controller: controller),
+        ),
+      );
+
+      expect(find.text('Zurich'), findsOneWidget);
+      expect(find.text('Winter Rail'), findsOneWidget);
+      expect(find.text('Dec 12–15, 2026'), findsOneWidget);
+      expect(find.text('Train'), findsOneWidget);
+      expect(find.text('In 7 days'), findsOneWidget);
+      expect(find.text('1/2 packed'), findsNWidgets(2));
+      expect(find.textContaining('Lead-time reminder:'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('navigates to AddEditTripScreen from Plan Trip FAB', (
+      tester,
+    ) async {
+      await tester.runAsync(() => controller.initialize());
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: DashboardScreen(controller: controller),
+        ),
+      );
+
+      await tester.tap(find.byKey(const Key('dashboard_fab')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(find.text('New Trip'), findsOneWidget);
+    });
   });
 }

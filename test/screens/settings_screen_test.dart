@@ -240,5 +240,68 @@ void main() {
       expect(find.text('All local PackMate data cleared.'), findsOneWidget);
       expect(controller.settings, const AppSettings());
     });
+
+    testWidgets('renders dark theme and updates subtitle after lead-days selection', (
+      tester,
+    ) async {
+      await tester.runAsync(() => controller.initialize());
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme(),
+          home: SettingsScreen(controller: controller),
+        ),
+      );
+
+      expect(find.text('3 days before'), findsWidgets);
+
+      await tester.tap(find.byKey(const Key('lead_days_dropdown')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('1 day before').last);
+      await _settleUntil(
+        tester,
+        () => controller.settings.reminderLeadDays == 1,
+      );
+      await tester.pump();
+
+      expect(find.text('1 day before'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('re-enabling reminders restores lead dropdown and evening switch', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await controller.initialize();
+        await controller.updateSettings(
+          const AppSettings(remindersEnabled: false),
+        );
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: SettingsScreen(controller: controller),
+        ),
+      );
+
+      await tester.tap(find.byKey(const Key('reminders_enabled_switch')));
+      await _settleUntil(
+        tester,
+        () => controller.settings.remindersEnabled,
+      );
+      await tester.pump();
+
+      final dropdown = tester.widget<DropdownButton<int>>(
+        find.byKey(const Key('lead_days_dropdown')),
+      );
+      expect(dropdown.onChanged, isNotNull);
+
+      final eveningSwitch = tester.widget<SwitchListTile>(
+        find.byKey(const Key('evening_reminder_switch')),
+      );
+      expect(eveningSwitch.onChanged, isNotNull);
+    });
   });
 }

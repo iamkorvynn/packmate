@@ -311,5 +311,78 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
       expect(find.byType(AddEditTripScreen), findsOneWidget);
     });
+
+    testWidgets('filters by TravelMode chip and toggles filter off', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await controller.initialize();
+        await controller.createTrip(
+          Trip(
+            name: 'Road Escape',
+            destination: 'Sedona',
+            startDate: DateTime(2026, 12, 11),
+            travelMode: TravelMode.road,
+          ),
+        );
+        await controller.createTrip(
+          Trip(
+            name: 'Flight Escape',
+            destination: 'Tokyo',
+            startDate: DateTime(2026, 12, 16),
+            travelMode: TravelMode.flight,
+          ),
+        );
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: TripsScreen(controller: controller),
+        ),
+      );
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Road'));
+      await tester.pump();
+      expect(find.text('Road Escape'), findsOneWidget);
+      expect(find.text('Flight Escape'), findsNothing);
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Road'));
+      await tester.pump();
+      expect(find.text('Road Escape'), findsOneWidget);
+      expect(find.text('Flight Escape'), findsOneWidget);
+    });
+
+    testWidgets('opens AddEditTripScreen when Edit trip menu item is tapped', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await controller.initialize();
+        await controller.createTrip(
+          Trip(
+            name: 'Vienna',
+            destination: 'Austria',
+            startDate: DateTime(2026, 12, 14),
+          ),
+        );
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: TripsScreen(controller: controller),
+        ),
+      );
+
+      await tester.tap(find.byIcon(Icons.more_vert));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Edit trip'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(find.byType(AddEditTripScreen), findsOneWidget);
+      expect(find.text('Edit Trip'), findsOneWidget);
+    });
   });
 }
