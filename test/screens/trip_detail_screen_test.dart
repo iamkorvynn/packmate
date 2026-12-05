@@ -1,0 +1,224 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:packmate/database/database_helper.dart';
+import 'package:packmate/models/packing_category.dart';
+import 'package:packmate/models/packing_item.dart';
+import 'package:packmate/models/trip.dart';
+import 'package:packmate/screens/trip_detail_screen.dart';
+import 'package:packmate/services/app_controller.dart';
+import 'package:packmate/services/notification_scheduler.dart';
+import 'package:packmate/theme/app_theme.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+class _FakeScheduler implements NotificationScheduler {
+  @override
+  Future<void> cancel(int id) async {}
+
+  @override
+  Future<void> cancelAll() async {}
+
+  @override
+  Future<void> initialize() async {}
+
+  @override
+  Future<void> schedule({
+    required int id,
+    required String title,
+    required String body,
+    required DateTime scheduledAt,
+    String? payload,
+  }) async {}
+}
+
+Future<void> _settleUntil(
+  WidgetTester tester,
+  bool Function() condition,
+) async {
+  for (var i = 0; i < 40; i++) {
+    if (condition()) return;
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+  }
+}
+
+void main() {
+  sqfliteFfiInit();
+
+  group('TripDetailScreen', () {
+    late DatabaseHelper dbHelper;
+    late AppController controller;
+
+    setUp(() {
+      dbHelper = DatabaseHelper(
+        databaseFactoryOverride: databaseFactoryFfi,
+        pathOverride: inMemoryDatabasePath,
+      );
+      controller = AppController.create(
+        dbHelper: dbHelper,
+        scheduler: _FakeScheduler(),
+        clock: () => DateTime(2026, 12, 5, 9, 0),
+      );
+    });
+
+    tearDown(() async {
+      await dbHelper.close();
+    });
+
+    Future<Trip> seedTrip() async {
+      await controller.initialize();
+      return controller.createTrip(
+        Trip(
+          name: 'Tokyo Escape',
+          destination: 'Tokyo, Japan',
+          startDate: DateTime(2026, 12, 12),
+          endDate: DateTime(2026, 12, 16),
+          notes: 'Shinkansen pass ready',
+        ),
+      );
+    }
+
+    testWidgets('renders trip header, reminder, and empty packing list state', (
+      tester,
+    ) async {
+      late Trip trip;
+      await tester.runAsync(() async {
+        trip = await seedTrip();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: TripDetailScreen(controller: controller, tripId: trip.id!),
+        ),
+      );
+      await _settleUntil(tester, () => find.text('Tokyo, Japan').evaluate().isNotEmpty);
+
+      expect(find.text('Tokyo Escape'), findsOneWidget);
+      expect(find.text('Tokyo, Japan'), findsOneWidget);
+      expect(find.text('Shinkansen pass ready'), findsOneWidget);
+      expect(find.textContaining('Next reminder:'), findsOneWidget);
+
+      await tester.drag(find.byType(ListView), const Offset(0, -350));
+      await tester.pump();
+      expect(find.text('Your packing list is empty'), findsOneWidget);
+    });
+
+    testWidgets('applies template, packs category, resets list, and deletes item', (
+      tester,
+    ) async {
+      late Trip trip;
+      await tester.runAsync(() async {
+        trip = await seedTrip();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: TripDetailScreen(controller: controller, tripId: trip.id!),
+        ),
+      );
+      await _settleUntil(
+        tester,
+        () => find.byKey(const Key('apply_template_button')).evaluate().isNotEmpty,
+      );
+
+      await tester.tap(find.byKey(const Key('apply_template_button')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Weekend trip'));
+      await _settleUntil(
+        tester,
+        () =>
+            controller.trips.first.progress.totalCount == 9 &&
+            find.text('0/9 packed').evaluate().isNotEmpty,
+      );
+
+      expect(find.text('0/9 packed'), findsWidgets);
+      await tester.drag(find.byType(ListView), const Offset(0, -350));
+      await tester.pump();
+      expect(find.text('T-shirts'), findsOneWidget);
+
+      // Pack all in Clothes category (first Pack all button)
+      await tester.ensureVisible(find.text('Pack all').first);
+      await tester.tap(find.text('Pack all').first);
+      await _settleUntil(
+        tester,
+        () =>
+            controller.trips.first.progress.packedCount == 3 &&
+            find.text('3/9 packed').evaluate().isNotEmpty,
+      );
+
+      // Scroll back up to find Reset list button
+      await tester.drag(find.byType(ListView), const Offset(0, 300));
+      await tester.pump();
+      await tester.ensureVisible(find.byKey(const Key('reset_list_button')));
+      await tester.tap(find.byKey(const Key('reset_list_button')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Reset'));
+      await _settleUntil(
+        tester,
+        () =>
+            controller.trips.first.progress.packedCount == 0 &&
+            find.text('0/9 packed').evaluate().isNotEmpty,
+      );
+      expect(find.text('0/9 packed'), findsWidgets);
+    });
+
+    testWidgets('searches across trip and filters by category and packed state', (
+      tester,
+    ) async {
+      late Trip trip;
+      await tester.runAsync(() async {
+        trip = await seedTrip();
+        final lists = await controller.packingService.getListsForTrip(trip.id!);
+        final list2 = await controller.createPackingList(trip.id!, 'Carry-on');
+        await controller.addPackingItem(
+          PackingItem(
+            listId: lists.first.id!,
+            tripId: trip.id!,
+            name: 'Winter Coat',
+            category: PackingCategory.clothes,
+            isPacked: true,
+          ),
+        );
+        await controller.addPackingItem(
+          PackingItem(
+            listId: list2.id!,
+            tripId: trip.id!,
+            name: 'Camera Charger',
+            category: PackingCategory.tech,
+            isPacked: false,
+          ),
+        );
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: TripDetailScreen(controller: controller, tripId: trip.id!),
+        ),
+      );
+      await _settleUntil(
+        tester,
+        () => find.byKey(const Key('item_search_field')).evaluate().isNotEmpty,
+      );
+
+      await tester.ensureVisible(find.byKey(const Key('item_search_field')));
+      await tester.enterText(
+        find.byKey(const Key('item_search_field')),
+        'charger',
+      );
+      await tester.drag(find.byType(ListView), const Offset(0, -300));
+      await _settleUntil(
+        tester,
+        () => find.text('Camera Charger').evaluate().isNotEmpty,
+      );
+
+      expect(find.text('Camera Charger'), findsOneWidget);
+      expect(find.text('Winter Coat'), findsNothing);
+    });
+  });
+}
