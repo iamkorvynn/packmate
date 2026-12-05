@@ -63,5 +63,29 @@ void main() {
       expect(renamed.tripId, 3);
       expect(renamed.name, 'Cabin Bag');
     });
+
+    test('copyWith updates id, tripId, and timestamps when provided', () {
+      final t1 = DateTime(2026, 12, 1, 8, 0);
+      final t2 = DateTime(2026, 12, 2, 9, 0);
+      final list = PackingList(
+        id: 1,
+        tripId: 2,
+        name: 'Main List',
+        createdAt: t1,
+        updatedAt: t1,
+      );
+      final updated = list.copyWith(id: 8, tripId: 10, updatedAt: t2);
+      expect(updated.id, 8);
+      expect(updated.tripId, 10);
+      expect(updated.createdAt, t1);
+      expect(updated.updatedAt, t2);
+    });
+
+    test('inequality distinguishes id differences and validate handles whitespace', () {
+      final a = PackingList(id: 1, tripId: 2, name: 'Bag');
+      final b = a.copyWith(id: 2);
+      expect(a == b, isFalse);
+      expect(PackingList(tripId: 2, name: '\t\n').validate(), 'List name is required.');
+    });
   });
 }

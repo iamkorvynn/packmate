@@ -56,5 +56,20 @@ void main() {
       expect(a == c, isFalse);
       expect(const PackingProgress(packedCount: 0, totalCount: 0), PackingProgress.empty);
     });
+
+    test('handles negative totalCount without division or negative percent', () {
+      const invalid = PackingProgress(packedCount: 2, totalCount: -4);
+      expect(invalid.fraction, 0.0);
+      expect(invalid.percent, 0);
+      expect(invalid.isComplete, isFalse);
+      expect(invalid.needsPacking, isTrue);
+    });
+
+    test('computes half-up percentage rounding for large item counts', () {
+      const progress = PackingProgress(packedCount: 1, totalCount: 200);
+      expect(progress.fraction, closeTo(0.005, 0.0001));
+      expect(progress.percent, 1);
+      expect(progress.isEmpty, isFalse);
+    });
   });
 }

@@ -97,5 +97,34 @@ void main() {
       expect(stats.mostVisitedDestinationCount, 2);
       expect(stats.monthlyTripCounts.length, 2);
     });
+
+    test('MonthlyTripCount handles leap month and multi-digit counts', () {
+      final feb = MonthlyTripCount(
+        monthStart: DateTime(2024, 2, 1),
+        tripCount: 12,
+      );
+      expect(feb.monthLabel, 'February 2024');
+      expect(feb.tripCount, 12);
+    });
+
+    test('AppStats handles zero packed items with non-zero totalItems', () {
+      const stats = AppStats(
+        totalTrips: 1,
+        completedTrips: 0,
+        upcomingTrips: 1,
+        ongoingTrips: 0,
+        totalItems: 12,
+        totalItemsPacked: 0,
+        overallCompletionPercent: 0,
+        mostVisitedDestination: 'Lisbon',
+        mostVisitedDestinationCount: 1,
+        itemsPackedByCategory: {},
+        monthlyTripCounts: [],
+      );
+      expect(stats.totalItems, 12);
+      expect(stats.totalItemsPacked, 0);
+      expect(stats.overallCompletionPercent, 0);
+      expect(stats.itemsPackedByCategory, isEmpty);
+    });
   });
 }

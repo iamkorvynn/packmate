@@ -78,5 +78,53 @@ void main() {
         isFalse,
       );
     });
+
+    test('value equality distinguishes tripId, title, and body', () {
+      final at = DateTime(2026, 12, 10, 9, 0);
+      final base = TripReminderInfo(
+        notificationId: 11,
+        tripId: 1,
+        kind: ReminderKind.leadTime,
+        scheduledAt: at,
+        title: 'Title A',
+        body: 'Body A',
+      );
+      expect(
+        base ==
+            TripReminderInfo(
+              notificationId: 11,
+              tripId: 2,
+              kind: ReminderKind.leadTime,
+              scheduledAt: at,
+              title: 'Title A',
+              body: 'Body A',
+            ),
+        isFalse,
+      );
+      expect(
+        base ==
+            TripReminderInfo(
+              notificationId: 11,
+              tripId: 1,
+              kind: ReminderKind.leadTime,
+              scheduledAt: at,
+              title: 'Title B',
+              body: 'Body A',
+            ),
+        isFalse,
+      );
+      expect(
+        base ==
+            TripReminderInfo(
+              notificationId: 11,
+              tripId: 1,
+              kind: ReminderKind.leadTime,
+              scheduledAt: at,
+              title: 'Title A',
+              body: 'Body B',
+            ),
+        isFalse,
+      );
+    });
   });
 }

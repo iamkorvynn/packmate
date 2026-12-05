@@ -69,5 +69,34 @@ void main() {
       );
       expect(emptyTemplate.categories, isEmpty);
     });
+
+    test('toPackingItem preserves niceToHave priority and custom quantity', () {
+      const item = TemplateItem(
+        name: 'Travel Pillow',
+        category: PackingCategory.other,
+        quantity: 2,
+        priority: ItemPriority.niceToHave,
+      );
+      final converted = item.toPackingItem(listId: 5, tripId: 8);
+      expect(converted.quantity, 2);
+      expect(converted.priority, ItemPriority.niceToHave);
+      expect(converted.id, isNull);
+    });
+
+    test('PackingTemplate preserves item ordering and metadata', () {
+      const template = PackingTemplate(
+        id: 'biz',
+        name: 'Business trip',
+        description: 'Work essentials',
+        items: [
+          TemplateItem(name: 'Laptop', category: PackingCategory.tech),
+          TemplateItem(name: 'Blazer', category: PackingCategory.clothes),
+        ],
+      );
+      expect(template.id, 'biz');
+      expect(template.name, 'Business trip');
+      expect(template.description, 'Work essentials');
+      expect(template.items.map((i) => i.name), ['Laptop', 'Blazer']);
+    });
   });
 }
