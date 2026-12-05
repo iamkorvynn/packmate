@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:packmate/database/database_helper.dart';
+import 'package:packmate/models/app_settings.dart';
 import 'package:packmate/models/packing_category.dart';
 import 'package:packmate/models/packing_item.dart';
 import 'package:packmate/models/trip.dart';
@@ -360,6 +361,46 @@ void main() {
       );
       expect(find.text('Winter Coat'), findsOneWidget);
       expect(find.text('USB Cable'), findsOneWidget);
+    });
+
+    testWidgets('shows both scheduled reminders and updates when disabled', (
+      tester,
+    ) async {
+      late Trip trip;
+      await tester.runAsync(() async {
+        trip = await seedTrip();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: TripDetailScreen(controller: controller, tripId: trip.id!),
+        ),
+      );
+      await _settleUntil(
+        tester,
+        () => find.byKey(const Key('trip_reminders_banner')).evaluate().isNotEmpty,
+      );
+
+      expect(find.textContaining('Next reminder:'), findsOneWidget);
+      expect(find.textContaining('Packing deadline:'), findsOneWidget);
+
+      await tester.runAsync(
+        () => controller.updateSettings(
+          const AppSettings(remindersEnabled: false),
+        ),
+      );
+      await _settleUntil(
+        tester,
+        () => find
+            .byKey(const Key('trip_reminders_disabled_banner'))
+            .evaluate()
+            .isNotEmpty,
+      );
+      expect(
+        find.text('Trip reminders are turned off in Settings'),
+        findsOneWidget,
+      );
     });
   });
 }
