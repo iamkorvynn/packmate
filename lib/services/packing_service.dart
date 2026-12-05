@@ -4,6 +4,7 @@ import '../models/packing_category.dart';
 import '../models/packing_item.dart';
 import '../models/packing_list.dart';
 import '../models/packing_progress.dart';
+import '../models/packing_template.dart';
 
 /// Business logic for managing per-trip packing lists, items, and progress.
 class PackingService {
@@ -127,4 +128,67 @@ class PackingService {
   /// Computes live progress grouped by trip id.
   Future<Map<int, PackingProgress>> getAllTripProgressMap() =>
       itemDao.getAllTripProgressMap();
+
+  /// Groups [items] by [PackingCategory] in canonical category order,
+  /// omitting categories with zero items.
+  Map<PackingCategory, List<PackingItem>> groupByCategory(
+    List<PackingItem> items,
+  ) {
+    final grouped = <PackingCategory, List<PackingItem>>{};
+    for (final category in PackingCategory.values) {
+      final matching = items.where((i) => i.category == category).toList();
+      if (matching.isNotEmpty) {
+        grouped[category] = matching;
+      }
+    }
+    return grouped;
+  }
+
+  /// Marks all items in [category] inside [listId] as packed.
+  Future<int> packAllInCategory(
+    int listId,
+    PackingCategory category, {
+    DateTime? now,
+  }) {
+    return itemDao.packAllInCategory(listId, category, updatedAt: now);
+  }
+
+  /// Unpacks every item in [listId].
+  Future<int> resetList(int listId, {DateTime? now}) {
+    return itemDao.resetList(listId, updatedAt: now);
+  }
+
+  /// Copies all items from [template] into [listId] (or the trip's first list,
+  /// creating one if the trip has no lists yet).
+  Future<List<PackingItem>> applyTemplate({
+    required int tripId,
+    required PackingTemplate template,
+    int? listId,
+    DateTime? now,
+  }) async {
+    final ts = now ?? DateTime.now();
+    int targetListId;
+    if (listId != null) {
+      targetListId = listId;
+    } else {
+      final existing = await listDao.getForTrip(tripId);
+      if (existing.isNotEmpty) {
+        targetListId = existing.first.id!;
+      } else {
+        final created = await createList(tripId, template.name, now: ts);
+        targetListId = created.id!;
+      }
+    }
+
+    final itemsToInsert = template.items
+        .map(
+          (entry) => entry.toPackingItem(
+            listId: targetListId,
+            tripId: tripId,
+            timestamp: ts,
+          ),
+        )
+        .toList();
+    return itemDao.insertBatch(itemsToInsert);
+  }
 }
