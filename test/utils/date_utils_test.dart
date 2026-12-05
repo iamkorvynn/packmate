@@ -154,5 +154,46 @@ void main() {
       expect(restored.toUtc(), utcTs);
       expect(restored.isUtc, isFalse);
     });
+
+    test('daysBetween handles UTC inputs and identical calendar days', () {
+      final local = DateTime(2026, 5, 10, 22, 15);
+      final utcSame = DateTime.utc(2026, 5, 10, 12, 0).toLocal();
+      expect(DateUtilsX.daysBetween(local, local), 0);
+      expect(
+        DateUtilsX.daysBetween(utcSame, DateTime(utcSame.year, utcSame.month, utcSame.day)),
+        0,
+      );
+    });
+
+    test('daysUntil handles multi-year and leap-year spans', () {
+      final now = DateTime(2024, 2, 28, 10, 0);
+      expect(DateUtilsX.daysUntil(DateTime(2024, 3, 1), now: now), 2);
+      expect(DateUtilsX.daysUntil(DateTime(2025, 2, 28), now: now), 366);
+    });
+
+    test('addDays handles multi-hundred-day offsets across leap years', () {
+      expect(
+        DateUtilsX.addDays(DateTime(2024, 1, 1), 366),
+        DateTime(2025, 1, 1),
+      );
+      expect(
+        DateUtilsX.addDays(DateTime(2025, 1, 1), -366),
+        DateTime(2024, 1, 1),
+      );
+    });
+
+    test('startOfMonth handles leap Feb 29 and December at midnight', () {
+      final leap = DateUtilsX.startOfMonth(DateTime(2024, 2, 29, 23, 59));
+      expect(leap, DateTime(2024, 2, 1));
+      expect(leap.hour, 0);
+      expect(DateUtilsX.startOfMonth(DateTime(2026, 12, 31)), DateTime(2026, 12, 1));
+    });
+
+    test('monthKey formats all months with zero-padded two-digit month', () {
+      for (var m = 1; m <= 12; m++) {
+        final expected = '2026-${m.toString().padLeft(2, '0')}';
+        expect(DateUtilsX.monthKey(DateTime(2026, m, 15)), expected);
+      }
+    });
   });
 }

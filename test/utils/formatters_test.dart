@@ -172,6 +172,50 @@ void main() {
         'Tomorrow',
       );
     });
+
+    test('formatDaysToGo handles single-day past >1 day and today multi-day trip', () {
+      final now = DateTime(2026, 12, 5, 14, 0);
+      expect(
+        DateFormatter.formatDaysToGo(DateTime(2026, 12, 2), now: now),
+        '3 days ago',
+      );
+      expect(
+        DateFormatter.formatDaysToGo(
+          DateTime(2026, 12, 5),
+          endDate: DateTime(2026, 12, 9),
+          now: now,
+        ),
+        'Today',
+      );
+    });
+
+    test('formatDateTime handles midnight and noon formatting', () {
+      expect(
+        DateFormatter.formatDateTime(DateTime(2026, 12, 5, 0, 0)),
+        'Dec 5, 2026 · 12:00 AM',
+      );
+      expect(
+        DateFormatter.formatDateTime(DateTime(2026, 12, 5, 12, 0)),
+        'Dec 5, 2026 · 12:00 PM',
+      );
+    });
+
+    test('formatRange normalizes time-of-day on same-day and same-month endpoints', () {
+      expect(
+        DateFormatter.formatRange(
+          DateTime(2026, 3, 1, 23, 59),
+          DateTime(2026, 3, 1, 0, 1),
+        ),
+        'Mar 1, 2026',
+      );
+      expect(
+        DateFormatter.formatRange(
+          DateTime(2026, 8, 5, 18, 0),
+          DateTime(2026, 8, 12, 6, 0),
+        ),
+        'Aug 5–12, 2026',
+      );
+    });
   });
 
   group('ProgressFormatter', () {
@@ -188,6 +232,12 @@ void main() {
       expect(ProgressFormatter.percentInt(1, 2), 50);
       expect(ProgressFormatter.percentInt(1, 3), 33);
       expect(ProgressFormatter.percentInt(3, 3), 100);
+    });
+
+    test('percentInt handles negative packed with zero total and 0 of positive total', () {
+      expect(ProgressFormatter.percentInt(-3, 0), 0);
+      expect(ProgressFormatter.percentInt(0, 15), 0);
+      expect(ProgressFormatter.percentInt(2, 200), 1);
     });
 
     test('formatRatio and formatSummary produce expected strings', () {
@@ -210,6 +260,11 @@ void main() {
     test('formatDuration handles zero and large durations', () {
       expect(ProgressFormatter.formatDuration(0), '0 days');
       expect(ProgressFormatter.formatDuration(365), '365 days');
+    });
+
+    test('formatDuration handles negative values consistently as plural', () {
+      expect(ProgressFormatter.formatDuration(-1), '-1 days');
+      expect(ProgressFormatter.formatDuration(2), '2 days');
     });
   });
 }
