@@ -42,5 +42,47 @@ void main() {
       await tester.pump();
       expect(category, isNull);
     });
+
+    test('PackedFilter.asBool maps all, unpacked, and packed accurately', () {
+      expect(PackedFilter.all.asBool, isNull);
+      expect(PackedFilter.unpacked.asBool, isFalse);
+      expect(PackedFilter.packed.asBool, isTrue);
+    });
+
+    testWidgets('renders all 7 categories and resets via All categories chip', (
+      tester,
+    ) async {
+      PackingCategory? category = PackingCategory.clothes;
+      PackedFilter packedFilter = PackedFilter.packed;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) => CategoryFilterBar(
+                selectedCategory: category,
+                onCategoryChanged: (val) => setState(() => category = val),
+                packedFilter: packedFilter,
+                onPackedFilterChanged: (val) =>
+                    setState(() => packedFilter = val),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      for (final c in PackingCategory.values) {
+        expect(find.text(c.label), findsOneWidget);
+      }
+
+      await tester.tap(find.text('All categories'));
+      await tester.pump();
+      expect(category, isNull);
+
+      await tester.tap(find.text('All'));
+      await tester.pump();
+      expect(packedFilter, PackedFilter.all);
+    });
   });
 }
