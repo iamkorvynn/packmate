@@ -15,5 +15,13 @@ void main() {
       expect(ItemPriority.fromDbKey('unknown'), ItemPriority.essential);
       expect(ItemPriority.fromDbKey(null), ItemPriority.essential);
     });
+
+    test('exposes distinct dbKeys and handles blank or uppercase fallback', () {
+      final dbKeys = ItemPriority.values.map((p) => p.dbKey).toSet();
+      expect(dbKeys.length, 2);
+      expect(dbKeys, containsAll(['essential', 'nice_to_have']));
+      expect(ItemPriority.fromDbKey(''), ItemPriority.essential);
+      expect(ItemPriority.fromDbKey('NICE_TO_HAVE'), ItemPriority.essential);
+    });
   });
 }
