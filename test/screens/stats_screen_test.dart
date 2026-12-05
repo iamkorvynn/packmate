@@ -131,5 +131,125 @@ void main() {
       expect(find.text('November 2026'), findsOneWidget);
       expect(find.text('December 2026'), findsOneWidget);
     });
+
+    testWidgets('renders all 7 categories and singular trip labels accurately', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        await controller.initialize();
+        final trip = await controller.createTrip(
+          Trip(
+            name: 'Solo Trip',
+            destination: 'Reykjavik',
+            startDate: DateTime(2026, 12, 14),
+          ),
+        );
+        final lists = await controller.packingService.getListsForTrip(trip.id!);
+        for (final category in PackingCategory.values) {
+          await controller.addPackingItem(
+            PackingItem(
+              listId: lists.first.id!,
+              tripId: trip.id!,
+              name: 'Item ${category.label}',
+              category: category,
+              isPacked: true,
+            ),
+          );
+        }
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: StatsScreen(controller: controller),
+        ),
+      );
+
+      expect(find.text('Reykjavik'), findsOneWidget);
+      expect(find.text('1 trip'), findsWidgets);
+      expect(find.text('100%'), findsOneWidget);
+
+      await tester.drag(find.byType(ListView), const Offset(0, -350));
+      await tester.pump();
+      for (final category in PackingCategory.values) {
+        expect(find.text(category.label), findsOneWidget);
+      }
+    });
+
+    testWidgets('updates live when items are toggled and resets to empty when trip deleted', (
+      tester,
+    ) async {
+      late Trip trip;
+      late PackingItem item;
+      await tester.runAsync(() async {
+        await controller.initialize();
+        trip = await controller.createTrip(
+          Trip(
+            name: 'Prague',
+            destination: 'Czechia',
+            startDate: DateTime(2026, 12, 10),
+          ),
+        );
+        final lists = await controller.packingService.getListsForTrip(trip.id!);
+        item = await controller.addPackingItem(
+          PackingItem(
+            listId: lists.first.id!,
+            tripId: trip.id!,
+            name: 'Camera',
+            category: PackingCategory.tech,
+            isPacked: false,
+          ),
+        );
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: StatsScreen(controller: controller),
+        ),
+      );
+
+      expect(find.text('0%'), findsOneWidget);
+      expect(find.text('of 1 total'), findsOneWidget);
+
+      await tester.runAsync(() => controller.toggleItemPacked(item));
+      await tester.pump();
+      expect(find.text('100%'), findsOneWidget);
+
+      await tester.runAsync(() => controller.deleteTrip(trip.id!));
+      await tester.pump();
+      expect(find.text('No stats yet'), findsOneWidget);
+    });
+
+    testWidgets('shows ongoing and upcoming breakdown subtitles', (tester) async {
+      await tester.runAsync(() async {
+        await controller.initialize();
+        await controller.createTrip(
+          Trip(
+            name: 'Now Trip',
+            destination: 'Austin',
+            startDate: DateTime(2026, 12, 4),
+            endDate: DateTime(2026, 12, 6),
+          ),
+        );
+        await controller.createTrip(
+          Trip(
+            name: 'Future Trip',
+            destination: 'Denver',
+            startDate: DateTime(2026, 12, 18),
+          ),
+        );
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: StatsScreen(controller: controller),
+        ),
+      );
+
+      expect(find.text('1 ongoing'), findsOneWidget);
+      expect(find.text('1 upcoming'), findsOneWidget);
+    });
   });
 }
