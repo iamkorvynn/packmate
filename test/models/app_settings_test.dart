@@ -32,5 +32,49 @@ void main() {
       expect(sanitized.reminderHour, 9);
       expect(sanitized.eveningReminderHour, 19);
     });
+
+    test('supportedLeadDays includes expected options in ascending order', () {
+      expect(AppSettings.supportedLeadDays, [1, 2, 3, 5, 7, 14]);
+    });
+
+    test('copyWith updates individual settings while preserving others', () {
+      const base = AppSettings();
+      final updated = base.copyWith(
+        remindersEnabled: false,
+        reminderLeadDays: 5,
+      );
+      expect(updated.remindersEnabled, isFalse);
+      expect(updated.reminderLeadDays, 5);
+      expect(updated.eveningBeforeReminderEnabled, isTrue);
+      expect(updated.reminderHour, 9);
+      expect(updated.eveningReminderHour, 19);
+    });
+
+    test('fromSettingsMap handles empty map, boundary hours, and non-numeric values', () {
+      final fromEmpty = AppSettings.fromSettingsMap(const {});
+      expect(fromEmpty, const AppSettings());
+
+      final boundaries = AppSettings.fromSettingsMap({
+        AppSettings.keyRemindersEnabled: '0',
+        AppSettings.keyEveningBeforeEnabled: 'false',
+        AppSettings.keyReminderLeadDays: 'abc',
+        AppSettings.keyReminderHour: '0',
+        AppSettings.keyEveningReminderHour: '23',
+      });
+      expect(boundaries.remindersEnabled, isFalse);
+      expect(boundaries.eveningBeforeReminderEnabled, isFalse);
+      expect(boundaries.reminderLeadDays, 3);
+      expect(boundaries.reminderHour, 0);
+      expect(boundaries.eveningReminderHour, 23);
+    });
+
+    test('supports value equality and hashCode across all fields', () {
+      const a = AppSettings(reminderLeadDays: 7, reminderHour: 10);
+      const b = AppSettings(reminderLeadDays: 7, reminderHour: 10);
+      const c = AppSettings(reminderLeadDays: 5, reminderHour: 10);
+      expect(a, b);
+      expect(a.hashCode, b.hashCode);
+      expect(a == c, isFalse);
+    });
   });
 }
