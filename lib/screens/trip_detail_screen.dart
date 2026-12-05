@@ -714,6 +714,7 @@ class _ListNameDialog extends StatefulWidget {
 }
 
 class _ListNameDialogState extends State<_ListNameDialog> {
+  final _formKey = GlobalKey<FormState>();
   late final TextEditingController _controller;
 
   @override
@@ -729,6 +730,7 @@ class _ListNameDialogState extends State<_ListNameDialog> {
   }
 
   void _submit() {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
     Navigator.of(context).pop(_controller.text.trim());
   }
 
@@ -736,15 +738,24 @@ class _ListNameDialogState extends State<_ListNameDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text(widget.title),
-      content: TextField(
-        key: widget.fieldKey,
-        controller: _controller,
-        autofocus: true,
-        textInputAction: TextInputAction.done,
-        onSubmitted: (_) => _submit(),
-        decoration: InputDecoration(
-          labelText: 'List name',
-          hintText: widget.hintText,
+      content: Form(
+        key: _formKey,
+        child: TextFormField(
+          key: widget.fieldKey,
+          controller: _controller,
+          autofocus: true,
+          textInputAction: TextInputAction.done,
+          onFieldSubmitted: (_) => _submit(),
+          decoration: InputDecoration(
+            labelText: 'List name',
+            hintText: widget.hintText,
+          ),
+          validator: (value) {
+            if (value == null || value.trim().isEmpty) {
+              return 'List name is required.';
+            }
+            return null;
+          },
         ),
       ),
       actions: [

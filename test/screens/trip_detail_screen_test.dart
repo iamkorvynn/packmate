@@ -586,5 +586,60 @@ void main() {
         findsNothing,
       );
     });
+
+    testWidgets('validates blank list name in new and rename list dialogs', (
+      tester,
+    ) async {
+      late Trip trip;
+      await tester.runAsync(() async {
+        trip = await seedTrip();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: TripDetailScreen(controller: controller, tripId: trip.id!),
+        ),
+      );
+      await _settleUntil(
+        tester,
+        () => find.byKey(const Key('new_list_button')).evaluate().isNotEmpty,
+      );
+
+      await tester.ensureVisible(find.byKey(const Key('new_list_button')));
+      await tester.tap(find.byKey(const Key('new_list_button')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.enterText(
+        find.byKey(const Key('new_list_name_field')),
+        '   ',
+      );
+      await tester.tap(find.text('Create'));
+      await tester.pump();
+
+      expect(find.text('List name is required.'), findsOneWidget);
+      expect(find.text('New packing list'), findsOneWidget);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+
+      await tester.ensureVisible(find.byTooltip('List options'));
+      await tester.tap(find.byTooltip('List options'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Rename list'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.enterText(
+        find.byKey(const Key('rename_list_name_field')),
+        '   ',
+      );
+      await tester.tap(find.text('Save'));
+      await tester.pump();
+
+      expect(find.text('List name is required.'), findsOneWidget);
+      expect(find.text('Rename packing list'), findsOneWidget);
+    });
   });
 }
