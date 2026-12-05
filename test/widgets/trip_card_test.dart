@@ -126,5 +126,102 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(deleted, isTrue);
     });
+
+    testWidgets('hides Needs packing warning when trip is 100% packed', (
+      tester,
+    ) async {
+      final summary = TripSummary(
+        trip: Trip(
+          id: 4,
+          name: 'Ready Trip',
+          destination: 'Lisbon',
+          startDate: DateTime(2026, 12, 7),
+        ),
+        progress: const PackingProgress(packedCount: 5, totalCount: 5),
+        nextReminder: null,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: Scaffold(
+            body: TripCard(
+              summary: summary,
+              now: DateTime(2026, 12, 5),
+              highlightNeedsPacking: true,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Needs packing'), findsNothing);
+      expect(find.text('5/5 packed'), findsOneWidget);
+      final card = tester.widget<Card>(find.byType(Card));
+      expect(card.shape, isNull);
+    });
+
+    testWidgets('highlights card border when highlightNeedsPacking is true and incomplete', (
+      tester,
+    ) async {
+      final summary = TripSummary(
+        trip: Trip(
+          id: 5,
+          name: 'Unpacked Trip',
+          destination: 'Oslo',
+          startDate: DateTime(2026, 12, 6),
+        ),
+        progress: PackingProgress.empty,
+        nextReminder: null,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: Scaffold(
+            body: TripCard(
+              summary: summary,
+              now: DateTime(2026, 12, 5),
+              highlightNeedsPacking: true,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Needs packing'), findsOneWidget);
+      expect(find.text('Tomorrow'), findsOneWidget);
+      final card = tester.widget<Card>(find.byType(Card));
+      expect(card.shape, isA<RoundedRectangleBorder>());
+    });
+
+    testWidgets('renders single-day duration and ongoing status accurately', (
+      tester,
+    ) async {
+      final summary = TripSummary(
+        trip: Trip(
+          id: 6,
+          name: 'Day Trip',
+          destination: 'Napa',
+          startDate: DateTime(2026, 12, 5),
+        ),
+        progress: const PackingProgress(packedCount: 1, totalCount: 2),
+        nextReminder: null,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme(),
+          home: Scaffold(
+            body: TripCard(
+              summary: summary,
+              now: DateTime(2026, 12, 5),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Ongoing'), findsOneWidget);
+      expect(find.text('Today'), findsOneWidget);
+      expect(find.text('· 1 day'), findsOneWidget);
+    });
   });
 }
