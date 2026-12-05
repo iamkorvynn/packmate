@@ -133,5 +133,33 @@ void main() {
       expect(stats.monthlyTripCounts[1].monthStart, DateTime(2026, 12, 1));
       expect(stats.monthlyTripCounts[1].tripCount, 2);
     });
+
+    test('breaks destination ties alphabetically and updates live on delete', () async {
+      final now = DateTime(2026, 12, 5);
+      final zurich = await tripDao.insert(
+        Trip(
+          name: 'Trip Z',
+          destination: 'Zurich',
+          startDate: DateTime(2026, 12, 10),
+        ),
+      );
+      await tripDao.insert(
+        Trip(
+          name: 'Trip B',
+          destination: 'Berlin',
+          startDate: DateTime(2027, 1, 5),
+        ),
+      );
+
+      var stats = await service.computeStats(now: now);
+      expect(stats.mostVisitedDestination, 'Berlin');
+      expect(stats.mostVisitedDestinationCount, 1);
+
+      await tripDao.delete(zurich.id!);
+      stats = await service.computeStats(now: now);
+      expect(stats.totalTrips, 1);
+      expect(stats.monthlyTripCounts.length, 1);
+      expect(stats.monthlyTripCounts.first.monthStart, DateTime(2027, 1, 1));
+    });
   });
 }
