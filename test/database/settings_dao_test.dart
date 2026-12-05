@@ -43,5 +43,26 @@ void main() {
       await dao.save(updated);
       expect(await dao.load(), updated);
     });
+
+    test('sanitizes partial or invalid stored rows via AppSettings defaults', () async {
+      final db = await dbHelper.database;
+      await db.insert('settings', {'key': AppSettings.keyReminderLeadDays, 'value': '-4'});
+      await db.insert('settings', {'key': AppSettings.keyReminderHour, 'value': '25'});
+
+      final loaded = await dao.load();
+      expect(loaded.reminderLeadDays, 3);
+      expect(loaded.reminderHour, 9);
+      expect(loaded.remindersEnabled, isTrue);
+    });
+
+    test('save replaces existing values without leaving duplicate rows', () async {
+      await dao.save(const AppSettings(reminderLeadDays: 2));
+      await dao.save(const AppSettings(reminderLeadDays: 14));
+
+      final db = await dbHelper.database;
+      final rows = await db.query('settings');
+      expect(rows.length, 5);
+      expect((await dao.load()).reminderLeadDays, 14);
+    });
   });
 }
