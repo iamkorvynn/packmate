@@ -126,6 +126,10 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
         ),
       ),
     );
+    if (mounted &&
+        widget.controller.getTripSummaryById(widget.tripId) == null) {
+      Navigator.of(context).pop();
+    }
   }
 
   Future<void> _deleteTrip(Trip trip) async {
