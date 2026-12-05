@@ -116,5 +116,68 @@ void main() {
       final tripSearch = await itemDao.getForTrip(tripId, query: 'charger');
       expect(tripSearch.map((i) => i.name), ['Phone Charger']);
     });
+
+    test('computes live list, trip, and overall progress after edits and deletes', () async {
+      final secondList = await listDao.insert(
+        PackingList(tripId: tripId, name: 'Carry-on'),
+      );
+      final inserted = await itemDao.insertBatch([
+        PackingItem(
+          listId: listId,
+          tripId: tripId,
+          name: 'Shirt',
+          category: PackingCategory.clothes,
+          isPacked: true,
+        ),
+        PackingItem(
+          listId: listId,
+          tripId: tripId,
+          name: 'Pants',
+          category: PackingCategory.clothes,
+          isPacked: false,
+        ),
+        PackingItem(
+          listId: secondList.id!,
+          tripId: tripId,
+          name: 'Passport',
+          category: PackingCategory.documents,
+          isPacked: false,
+        ),
+      ]);
+
+      var listProgress = await itemDao.getListProgress(listId);
+      expect(listProgress.packedCount, 1);
+      expect(listProgress.totalCount, 2);
+
+      var tripProgress = await itemDao.getTripProgress(tripId);
+      expect(tripProgress.packedCount, 1);
+      expect(tripProgress.totalCount, 3);
+
+      await itemDao.packAllInCategory(listId, PackingCategory.clothes);
+      listProgress = await itemDao.getListProgress(listId);
+      expect(listProgress.packedCount, 2);
+      expect(listProgress.totalCount, 2);
+      expect(listProgress.isComplete, isTrue);
+
+      await itemDao.delete(inserted[0].id!);
+      listProgress = await itemDao.getListProgress(listId);
+      tripProgress = await itemDao.getTripProgress(tripId);
+      expect(listProgress.packedCount, 1);
+      expect(listProgress.totalCount, 1);
+      expect(tripProgress.packedCount, 1);
+      expect(tripProgress.totalCount, 2);
+
+      final catCounts = await itemDao.getPackedCountByCategory();
+      expect(catCounts[PackingCategory.clothes], 1);
+      expect(catCounts[PackingCategory.documents], isNull);
+
+      final tripMap = await itemDao.getAllTripProgressMap();
+      expect(tripMap[tripId]?.packedCount, 1);
+      expect(tripMap[tripId]?.totalCount, 2);
+
+      await itemDao.resetList(listId);
+      expect((await itemDao.getListProgress(listId)).packedCount, 0);
+      expect((await itemDao.getOverallProgress()).packedCount, 0);
+    });
   });
 }
