@@ -166,36 +166,15 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
   }
 
   Future<void> _createNewList() async {
-    final nameController = TextEditingController();
     final createdName = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('New packing list'),
-        content: TextField(
-          key: const Key('new_list_name_field'),
-          controller: nameController,
-          autofocus: true,
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) =>
-              Navigator.of(ctx).pop(nameController.text.trim()),
-          decoration: const InputDecoration(
-            labelText: 'List name',
-            hintText: 'e.g. Carry-on, Checked bag',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(nameController.text.trim()),
-            child: const Text('Create'),
-          ),
-        ],
+      builder: (_) => const _ListNameDialog(
+        title: 'New packing list',
+        fieldKey: Key('new_list_name_field'),
+        confirmLabel: 'Create',
+        hintText: 'e.g. Carry-on, Checked bag',
       ),
     );
-    nameController.dispose();
     if (createdName == null || createdName.isEmpty) return;
 
     final list = await widget.controller.createPackingList(
@@ -207,33 +186,15 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
   }
 
   Future<void> _renameActiveList(PackingList list) async {
-    final nameController = TextEditingController(text: list.name);
     final newName = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Rename packing list'),
-        content: TextField(
-          key: const Key('rename_list_name_field'),
-          controller: nameController,
-          autofocus: true,
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) =>
-              Navigator.of(ctx).pop(nameController.text.trim()),
-          decoration: const InputDecoration(labelText: 'List name'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(nameController.text.trim()),
-            child: const Text('Save'),
-          ),
-        ],
+      builder: (_) => _ListNameDialog(
+        title: 'Rename packing list',
+        fieldKey: const Key('rename_list_name_field'),
+        confirmLabel: 'Save',
+        initialValue: list.name,
       ),
     );
-    nameController.dispose();
     if (newName == null || newName.isEmpty) return;
     await widget.controller.renamePackingList(list, newName);
   }
@@ -728,6 +689,73 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
                   ],
               ],
             ),
+    );
+  }
+}
+
+class _ListNameDialog extends StatefulWidget {
+  const _ListNameDialog({
+    required this.title,
+    required this.fieldKey,
+    required this.confirmLabel,
+    this.initialValue = '',
+    this.hintText,
+  });
+
+  final String title;
+  final Key fieldKey;
+  final String confirmLabel;
+  final String initialValue;
+  final String? hintText;
+
+  @override
+  State<_ListNameDialog> createState() => _ListNameDialogState();
+}
+
+class _ListNameDialogState extends State<_ListNameDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialValue);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    Navigator.of(context).pop(_controller.text.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: TextField(
+        key: widget.fieldKey,
+        controller: _controller,
+        autofocus: true,
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => _submit(),
+        decoration: InputDecoration(
+          labelText: 'List name',
+          hintText: widget.hintText,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _submit,
+          child: Text(widget.confirmLabel),
+        ),
+      ],
     );
   }
 }
