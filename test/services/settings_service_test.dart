@@ -119,5 +119,33 @@ void main() {
       expect(await tripDao.getAll(), isEmpty);
       expect(await service.loadSettings(), const AppSettings());
     });
+
+    test('loadSettings returns defaults before any settings are saved', () async {
+      expect(await service.loadSettings(), const AppSettings());
+    });
+
+    test('updateSettings with remindersEnabled=false cancels all without rescheduling', () async {
+      final now = DateTime(2026, 12, 1, 8, 0);
+      await tripDao.insert(
+        Trip(
+          name: 'Oslo',
+          destination: 'Norway',
+          startDate: DateTime(2026, 12, 15),
+        ),
+      );
+      await service.updateSettings(
+        const AppSettings(remindersEnabled: true, reminderLeadDays: 3),
+        now: now,
+      );
+      expect(scheduler.scheduled, isNotEmpty);
+
+      await service.updateSettings(
+        const AppSettings(remindersEnabled: false),
+        now: now,
+      );
+      expect(scheduler.cancelAllCount, 2);
+      expect(scheduler.scheduled, isEmpty);
+      expect((await service.loadSettings()).remindersEnabled, isFalse);
+    });
   });
 }
