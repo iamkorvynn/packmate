@@ -5,6 +5,7 @@ import '../models/packing_item.dart';
 import '../models/packing_list.dart';
 import '../models/packing_progress.dart';
 import '../models/trip.dart';
+import '../models/trip_status.dart';
 import '../services/app_controller.dart';
 import '../utils/formatters.dart';
 import '../widgets/category_filter_bar.dart';
@@ -336,6 +337,11 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
     final trip = summary.trip;
     final now = widget.controller.now;
     final status = trip.statusAt(now);
+    final reminders = widget.controller.reminderService.computeRemindersForTrip(
+      trip,
+      widget.controller.settings,
+      now: now,
+    );
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final activeList = _activeList;
@@ -425,6 +431,7 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
                         if (summary.nextReminder != null) ...[
                           const SizedBox(height: 10),
                           Container(
+                            key: const Key('trip_reminders_banner'),
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,
                               vertical: 8,
@@ -436,19 +443,74 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 2),
+                                  child: Icon(
+                                    Icons.notifications_active_outlined,
+                                    size: 16,
+                                    color: scheme.onSecondaryContainer,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Next reminder: ${DateFormatter.formatDateTime(summary.nextReminder!.scheduledAt)}',
+                                        style: textTheme.bodySmall?.copyWith(
+                                          color: scheme.onSecondaryContainer,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      for (var i = 1; i < reminders.length; i++)
+                                        Padding(
+                                          padding: const EdgeInsets.only(top: 2),
+                                          child: Text(
+                                            '${reminders[i].kind.label}: ${DateFormatter.formatDateTime(reminders[i].scheduledAt)}',
+                                            style: textTheme.bodySmall?.copyWith(
+                                              color: scheme.onSecondaryContainer
+                                                  .withValues(alpha: 0.85),
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ] else if (status == TripStatus.upcoming &&
+                            !widget.controller.settings.remindersEnabled) ...[
+                          const SizedBox(height: 10),
+                          Container(
+                            key: const Key('trip_reminders_disabled_banner'),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: scheme.surfaceContainerHighest.withValues(
+                                alpha: 0.55,
+                              ),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Row(
                               children: [
                                 Icon(
-                                  Icons.notifications_active_outlined,
+                                  Icons.notifications_off_outlined,
                                   size: 16,
-                                  color: scheme.onSecondaryContainer,
+                                  color: scheme.onSurfaceVariant,
                                 ),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    'Next reminder: ${DateFormatter.formatDateTime(summary.nextReminder!.scheduledAt)}',
+                                    'Trip reminders are turned off in Settings',
                                     style: textTheme.bodySmall?.copyWith(
-                                      color: scheme.onSecondaryContainer,
-                                      fontWeight: FontWeight.w600,
+                                      color: scheme.onSurfaceVariant,
                                     ),
                                   ),
                                 ),
