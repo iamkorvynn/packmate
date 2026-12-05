@@ -7,6 +7,9 @@ import 'package:packmate/services/reminder_service.dart';
 
 class FakeNotificationScheduler implements NotificationScheduler {
   final Map<int, DateTime> scheduled = {};
+  final Map<int, String> scheduledTitles = {};
+  final Map<int, String> scheduledBodies = {};
+  final Map<int, String?> scheduledPayloads = {};
   final List<int> cancelledIds = [];
   int cancelAllCount = 0;
 
@@ -22,6 +25,9 @@ class FakeNotificationScheduler implements NotificationScheduler {
     String? payload,
   }) async {
     scheduled[id] = scheduledAt;
+    scheduledTitles[id] = title;
+    scheduledBodies[id] = body;
+    scheduledPayloads[id] = payload;
   }
 
   @override
@@ -292,6 +298,137 @@ void main() {
         ),
         isNull,
       );
+    });
+
+    test('syncTripReminders sends expected title, body, and trip payload', () async {
+      final trip = Trip(
+        id: 12,
+        name: 'Kyoto Escape',
+        destination: 'Kyoto, Japan',
+        startDate: DateTime(2026, 12, 20),
+      );
+      const settings = AppSettings(
+        remindersEnabled: true,
+        reminderLeadDays: 5,
+        eveningBeforeReminderEnabled: true,
+      );
+
+      await service.syncTripReminders(
+        trip,
+        settings,
+        now: DateTime(2026, 12, 10, 8, 0),
+      );
+
+      final leadId = ReminderService.leadNotificationId(12);
+      final eveId = ReminderService.eveningNotificationId(12);
+      expect(scheduler.scheduledTitles[leadId], 'Kyoto Escape starts in 5 days');
+      expect(scheduler.scheduledBodies[leadId], contains('Kyoto, Japan'));
+      expect(scheduler.scheduledPayloads[leadId], 'trip:12');
+      expect(
+        scheduler.scheduledTitles[eveId],
+        'Packing deadline tonight: Kyoto Escape',
+      );
+      expect(
+        scheduler.scheduledBodies[eveId],
+        contains('Departure to Kyoto, Japan is tomorrow'),
+      );
+      expect(scheduler.scheduledPayloads[eveId], 'trip:12');
+    });
+
+    test('syncTripReminders cancels prior reminders even when none remain in future', () async {
+      final trip = Trip(
+        id: 7,
+        name: 'Weekend',
+        destination: 'Goa',
+        startDate: DateTime(2026, 12, 10),
+      );
+      await service.syncTripReminders(
+        trip,
+        const AppSettings(reminderLeadDays: 3),
+        now: DateTime(2026, 12, 1),
+      );
+      expect(scheduler.scheduled.length, 2);
+
+      await service.syncTripReminders(
+        trip,
+        const AppSettings(remindersEnabled: false),
+        now: DateTime(2026, 12, 1),
+      );
+      expect(scheduler.scheduled, isEmpty);
+      expect(
+        scheduler.cancelledIds,
+        containsAll([
+          ReminderService.leadNotificationId(7),
+          ReminderService.eveningNotificationId(7),
+        ]),
+      );
+    });
+
+    test('schedules only evening-before reminder when lead-time already passed', () {
+      final trip = Trip(
+        id: 15,
+        name: 'Alps',
+        destination: 'Innsbruck',
+        startDate: DateTime(2026, 12, 10),
+      );
+      const settings = AppSettings(
+        remindersEnabled: true,
+        reminderLeadDays: 7,
+        eveningBeforeReminderEnabled: true,
+        eveningReminderHour: 20,
+      );
+      final reminders = service.computeRemindersForTrip(
+        trip,
+        settings,
+        now: DateTime(2026, 12, 8, 12, 0),
+      );
+      expect(reminders.length, 1);
+      expect(reminders.single.kind, ReminderKind.eveningBefore);
+      expect(reminders.single.scheduledAt, DateTime(2026, 12, 9, 20, 0));
+    });
+
+    test('supports 14-day lead time and custom reminder hours', () {
+      final trip = Trip(
+        id: 21,
+        name: 'Iceland',
+        destination: 'Reykjavik',
+        startDate: DateTime(2026, 12, 30),
+      );
+      const settings = AppSettings(
+        remindersEnabled: true,
+        reminderLeadDays: 14,
+        eveningBeforeReminderEnabled: false,
+        reminderHour: 6,
+      );
+      final reminders = service.computeRemindersForTrip(
+        trip,
+        settings,
+        now: DateTime(2026, 12, 5, 10, 0),
+      );
+      expect(reminders.length, 1);
+      expect(reminders.single.scheduledAt, DateTime(2026, 12, 16, 6, 0));
+      expect(reminders.single.title, 'Iceland starts in 14 days');
+    });
+
+    test('cancelTripReminders cancels both lead and evening notification ids', () async {
+      await service.cancelTripReminders(42);
+      expect(
+        scheduler.cancelledIds,
+        [
+          ReminderService.leadNotificationId(42),
+          ReminderService.eveningNotificationId(42),
+        ],
+      );
+    });
+
+    test('rescheduleAllTrips with empty list cancels all and schedules nothing', () async {
+      await service.rescheduleAllTrips(
+        const [],
+        const AppSettings(remindersEnabled: true),
+        now: DateTime(2026, 12, 5),
+      );
+      expect(scheduler.cancelAllCount, 1);
+      expect(scheduler.scheduled, isEmpty);
     });
   });
 }

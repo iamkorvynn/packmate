@@ -47,5 +47,37 @@ void main() {
         contains('Upcoming trips'.toLowerCase()),
       );
     });
+
+    test('supports America/New_York location and preserves instant across conversions', () {
+      TimezoneHelper.ensureInitialized(timeZoneNameOverride: 'America/New_York');
+      expect(tz.local.name, 'America/New_York');
+
+      final localWinter = DateTime(2026, 12, 15, 9, 0);
+      final tzWinter = TimezoneHelper.toTzDateTime(localWinter);
+      expect(tzWinter.location.name, 'America/New_York');
+      expect(tzWinter.millisecondsSinceEpoch, localWinter.millisecondsSinceEpoch);
+    });
+
+    test('supports Europe/London timezone and preserves sub-minute precision', () {
+      TimezoneHelper.ensureInitialized(timeZoneNameOverride: 'Europe/London');
+      expect(tz.local.name, 'Europe/London');
+
+      final exact = DateTime(2026, 7, 10, 14, 45, 30);
+      final tzDt = TimezoneHelper.toTzDateTime(exact);
+      expect(tzDt.toUtc(), exact.toUtc());
+    });
+
+    test('switching timezone override updates tz.local immediately', () {
+      TimezoneHelper.ensureInitialized(timeZoneNameOverride: 'Asia/Tokyo');
+      expect(tz.local.name, 'Asia/Tokyo');
+
+      TimezoneHelper.ensureInitialized(timeZoneNameOverride: 'UTC');
+      expect(tz.local, tz.UTC);
+    });
+
+    test('FlutterLocalNotificationScheduler constructs without side effects', () {
+      final scheduler = FlutterLocalNotificationScheduler();
+      expect(scheduler, isA<NotificationScheduler>());
+    });
   });
 }
