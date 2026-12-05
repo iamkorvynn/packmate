@@ -103,5 +103,73 @@ void main() {
       expect(await db.query(DatabaseSchema.tablePackingItems), isEmpty);
       expect(await db.query(DatabaseSchema.tableSettings), isEmpty);
     });
+
+    test('reuses open database instance until closed', () async {
+      final db1 = await helper.database;
+      final db2 = await helper.database;
+      expect(identical(db1, db2), isTrue);
+
+      await helper.close();
+      expect(db1.isOpen, isFalse);
+
+      final db3 = await helper.database;
+      expect(db3.isOpen, isTrue);
+      expect(identical(db1, db3), isFalse);
+    });
+
+    test('enables SQLite foreign_keys pragma on connection', () async {
+      final db = await helper.database;
+      final rows = await db.rawQuery('PRAGMA foreign_keys');
+      expect(rows.single.values.first, 1);
+    });
+
+    test('cascades delete from packing list to items while keeping trip', () async {
+      final db = await helper.database;
+      final tripId = await db.insert(
+        DatabaseSchema.tableTrips,
+        Trip(
+          name: 'Vienna',
+          destination: 'Austria',
+          startDate: DateTime(2026, 12, 22),
+        ).toMap(),
+      );
+      final listA = await db.insert(
+        DatabaseSchema.tablePackingLists,
+        PackingList(tripId: tripId, name: 'List A').toMap(),
+      );
+      final listB = await db.insert(
+        DatabaseSchema.tablePackingLists,
+        PackingList(tripId: tripId, name: 'List B').toMap(),
+      );
+      await db.insert(
+        DatabaseSchema.tablePackingItems,
+        PackingItem(listId: listA, tripId: tripId, name: 'Gloves').toMap(),
+      );
+      await db.insert(
+        DatabaseSchema.tablePackingItems,
+        PackingItem(listId: listB, tripId: tripId, name: 'Scarf').toMap(),
+      );
+
+      await db.delete(
+        DatabaseSchema.tablePackingLists,
+        where: 'id = ?',
+        whereArgs: [listA],
+      );
+
+      expect(await db.query(DatabaseSchema.tableTrips), hasLength(1));
+      expect(await db.query(DatabaseSchema.tablePackingLists), hasLength(1));
+      final items = await db.query(DatabaseSchema.tablePackingItems);
+      expect(items, hasLength(1));
+      expect(items.first['name'], 'Scarf');
+    });
+
+    test('close is safe to call multiple times or before opening', () async {
+      final uninitialized = DatabaseHelper(
+        databaseFactoryOverride: databaseFactoryFfi,
+        pathOverride: inMemoryDatabasePath,
+      );
+      await uninitialized.close();
+      await uninitialized.close();
+    });
   });
 }
