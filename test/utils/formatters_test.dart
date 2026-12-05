@@ -91,6 +91,87 @@ void main() {
         '3 days ago',
       );
     });
+
+    test('formatDateTime formats local and UTC timestamps with time', () {
+      final morning = DateTime(2026, 12, 5, 9, 5);
+      expect(DateFormatter.formatDateTime(morning), 'Dec 5, 2026 · 9:05 AM');
+
+      final evening = DateTime(2026, 12, 11, 19, 0);
+      expect(DateFormatter.formatDateTime(evening), 'Dec 11, 2026 · 7:00 PM');
+
+      final utc = DateTime.utc(2026, 12, 5, 12, 0);
+      final local = utc.toLocal();
+      expect(
+        DateFormatter.formatDateTime(utc),
+        DateFormatter.formatDateTime(local),
+      );
+    });
+
+    test('formatDate strips time-of-day and formats different months', () {
+      expect(
+        DateFormatter.formatDate(DateTime(2026, 1, 5, 23, 59)),
+        'Jan 5, 2026',
+      );
+      expect(
+        DateFormatter.formatDate(DateTime(2024, 2, 29, 0, 1)),
+        'Feb 29, 2024',
+      );
+    });
+
+    test('formatRange handles leap day and multi-year spans', () {
+      expect(
+        DateFormatter.formatRange(
+          DateTime(2024, 2, 28),
+          DateTime(2024, 2, 29),
+        ),
+        'Feb 28–29, 2024',
+      );
+      expect(
+        DateFormatter.formatRange(
+          DateTime(2024, 2, 29),
+          DateTime(2024, 3, 2),
+        ),
+        'Feb 29 – Mar 2, 2024',
+      );
+      expect(
+        DateFormatter.formatRange(
+          DateTime(2025, 12, 20),
+          DateTime(2027, 1, 5),
+        ),
+        'Dec 20, 2025 – Jan 5, 2027',
+      );
+    });
+
+    test('formatMonthYear formats all months accurately', () {
+      expect(
+        DateFormatter.formatMonthYear(DateTime(2026, 1, 15)),
+        'January 2026',
+      );
+      expect(
+        DateFormatter.formatMonthYear(DateTime(2027, 7, 4)),
+        'July 2027',
+      );
+    });
+
+    test('formatDaysToGo handles single-day past and last-day ongoing trips', () {
+      final now = DateTime(2026, 12, 5, 22, 0);
+      expect(
+        DateFormatter.formatDaysToGo(DateTime(2026, 12, 4), now: now),
+        '1 day ago',
+      );
+      expect(
+        DateFormatter.formatDaysToGo(
+          DateTime(2026, 12, 1),
+          endDate: DateTime(2026, 12, 5),
+          now: now,
+        ),
+        'Ongoing',
+      );
+      expect(
+        DateFormatter.formatDaysToGo(DateTime(2026, 12, 6, 1, 0), now: now),
+        'Tomorrow',
+      );
+    });
   });
 
   group('ProgressFormatter', () {
@@ -102,15 +183,33 @@ void main() {
       expect(ProgressFormatter.percentInt(-1, 3), 0);
     });
 
+    test('percentInt handles negative total and half-up rounding', () {
+      expect(ProgressFormatter.percentInt(1, -5), 0);
+      expect(ProgressFormatter.percentInt(1, 2), 50);
+      expect(ProgressFormatter.percentInt(1, 3), 33);
+      expect(ProgressFormatter.percentInt(3, 3), 100);
+    });
+
     test('formatRatio and formatSummary produce expected strings', () {
       expect(ProgressFormatter.formatRatio(3, 10), '3/10 packed');
       expect(ProgressFormatter.formatSummary(3, 10), '3/10 (30%)');
       expect(ProgressFormatter.formatSummary(0, 0), '0/0 (0%)');
     });
 
+    test('formatSummary handles full completion and over-packed clamping', () {
+      expect(ProgressFormatter.formatRatio(0, 0), '0/0 packed');
+      expect(ProgressFormatter.formatSummary(8, 8), '8/8 (100%)');
+      expect(ProgressFormatter.formatSummary(9, 8), '9/8 (100%)');
+    });
+
     test('formatDuration handles singular and plural days', () {
       expect(ProgressFormatter.formatDuration(1), '1 day');
       expect(ProgressFormatter.formatDuration(4), '4 days');
+    });
+
+    test('formatDuration handles zero and large durations', () {
+      expect(ProgressFormatter.formatDuration(0), '0 days');
+      expect(ProgressFormatter.formatDuration(365), '365 days');
     });
   });
 }
