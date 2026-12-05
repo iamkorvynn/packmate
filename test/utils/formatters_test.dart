@@ -92,4 +92,25 @@ void main() {
       );
     });
   });
+
+  group('ProgressFormatter', () {
+    test('percentInt returns 0 for empty total and rounds accurately', () {
+      expect(ProgressFormatter.percentInt(0, 0), 0);
+      expect(ProgressFormatter.percentInt(3, 4), 75);
+      expect(ProgressFormatter.percentInt(2, 3), 67);
+      expect(ProgressFormatter.percentInt(5, 3), 100);
+      expect(ProgressFormatter.percentInt(-1, 3), 0);
+    });
+
+    test('formatRatio and formatSummary produce expected strings', () {
+      expect(ProgressFormatter.formatRatio(3, 10), '3/10 packed');
+      expect(ProgressFormatter.formatSummary(3, 10), '3/10 (30%)');
+      expect(ProgressFormatter.formatSummary(0, 0), '0/0 (0%)');
+    });
+
+    test('formatDuration handles singular and plural days', () {
+      expect(ProgressFormatter.formatDuration(1), '1 day');
+      expect(ProgressFormatter.formatDuration(4), '4 days');
+    });
+  });
 }
