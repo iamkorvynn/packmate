@@ -41,5 +41,35 @@ void main() {
           .toSet();
       expect(allCategories.length, greaterThanOrEqualTo(5));
     });
+
+    test('converted template items start unpacked with valid trip and list ids', () {
+      final beach = TemplateCatalog.findById('beach_holiday')!;
+      final converted = beach.items
+          .map((item) => item.toPackingItem(listId: 3, tripId: 7))
+          .toList();
+      expect(converted, isNotEmpty);
+      expect(converted.every((i) => !i.isPacked), isTrue);
+      expect(converted.every((i) => i.listId == 3 && i.tripId == 7), isTrue);
+    });
+
+    test('beach_holiday and business_trip include expected domain-specific items', () {
+      final beach = TemplateCatalog.findById('beach_holiday')!;
+      final business = TemplateCatalog.findById('business_trip')!;
+
+      expect(
+        beach.items.any((i) => i.name.toLowerCase().contains('sunscreen')),
+        isTrue,
+      );
+      expect(
+        business.items.any((i) => i.name.toLowerCase().contains('laptop')),
+        isTrue,
+      );
+    });
+
+    test('findById is exact-match and returns null for empty or padded ids', () {
+      expect(TemplateCatalog.findById(''), isNull);
+      expect(TemplateCatalog.findById(' weekend_trip '), isNull);
+      expect(TemplateCatalog.findById('WEEKEND_TRIP'), isNull);
+    });
   });
 }
