@@ -213,93 +213,115 @@ class _AddEditTripScreenState extends State<AddEditTripScreen> {
                 },
               ),
               const SizedBox(height: 18),
-              Text(
-                'Travel mode',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final mode in TravelMode.values)
-                    ChoiceChip(
-                      avatar: Icon(travelModeIcon(mode), size: 18),
-                      label: Text(mode.label),
-                      selected: _travelMode == mode,
-                      onSelected: (_) => setState(() => _travelMode = mode),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      key: const Key('start_date_button'),
-                      onPressed: _pickStartDate,
-                      icon: const Icon(Icons.event),
-                      label: Text(
-                        'Start: ${DateFormatter.formatDate(_startDate)}',
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Travel mode',
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      key: const Key('end_date_button'),
-                      onPressed: _pickEndDate,
-                      icon: const Icon(Icons.event_available),
-                      label: Text(
-                        _endDate == null
-                            ? 'End: Single-day trip (optional)'
-                            : 'End: ${DateFormatter.formatDate(_endDate!)}',
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final mode in TravelMode.values)
+                            ChoiceChip(
+                              avatar: Icon(travelModeIcon(mode), size: 18),
+                              label: Text(mode.label),
+                              selected: _travelMode == mode,
+                              onSelected: (_) =>
+                                  setState(() => _travelMode = mode),
+                            ),
+                        ],
                       ),
-                    ),
+                    ],
                   ),
-                  if (_endDate != null) ...[
-                    const SizedBox(width: 8),
-                    IconButton(
-                      key: const Key('clear_end_date_button'),
-                      tooltip: 'Clear end date',
-                      onPressed: () => setState(() {
-                        _endDate = null;
-                        _dateError = null;
-                      }),
-                      icon: const Icon(Icons.close),
-                    ),
-                  ],
-                ],
+                ),
               ),
-              if (_dateError != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  _dateError!,
-                  style: TextStyle(color: scheme.error, fontSize: 12),
-                ),
-              ] else ...[
-                const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Chip(
-                    key: const Key('trip_duration_chip'),
-                    avatar: const Icon(Icons.timelapse, size: 16),
-                    visualDensity: VisualDensity.compact,
-                    label: Text(
-                      _endDate == null
-                          ? 'Duration: 1 day (single-day trip)'
-                          : 'Duration: ${ProgressFormatter.formatDuration(DateUtilsX.daysBetween(_startDate, _endDate!) + 1)}',
-                    ),
+              const SizedBox(height: 14),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Trip dates',
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        key: const Key('start_date_button'),
+                        onPressed: _pickStartDate,
+                        icon: const Icon(Icons.event),
+                        label: Text(
+                          'Start: ${DateFormatter.formatDate(_startDate)}',
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              key: const Key('end_date_button'),
+                              onPressed: _pickEndDate,
+                              icon: const Icon(Icons.event_available),
+                              label: Text(
+                                _endDate == null
+                                    ? 'End: Single-day trip (optional)'
+                                    : 'End: ${DateFormatter.formatDate(_endDate!)}',
+                              ),
+                            ),
+                          ),
+                          if (_endDate != null) ...[
+                            const SizedBox(width: 8),
+                            IconButton(
+                              key: const Key('clear_end_date_button'),
+                              tooltip: 'Clear end date',
+                              onPressed: () => setState(() {
+                                _endDate = null;
+                                _dateError = null;
+                              }),
+                              icon: const Icon(Icons.close),
+                            ),
+                          ],
+                        ],
+                      ),
+                      if (_dateError != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          _dateError!,
+                          style: TextStyle(color: scheme.error, fontSize: 12),
+                        ),
+                      ] else ...[
+                        const SizedBox(height: 10),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Chip(
+                            key: const Key('trip_duration_chip'),
+                            avatar: const Icon(Icons.timelapse, size: 16),
+                            visualDensity: VisualDensity.compact,
+                            label: Text(
+                              _endDate == null
+                                  ? 'Duration: 1 day (single-day trip)'
+                                  : 'Duration: ${ProgressFormatter.formatDuration(DateUtilsX.daysBetween(_startDate, _endDate!) + 1)}',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-              ],
-              const SizedBox(height: 16),
+              ),
+              const SizedBox(height: 14),
               TextFormField(
                 key: const Key('trip_notes_field'),
                 controller: _notesController,
@@ -310,7 +332,7 @@ class _AddEditTripScreenState extends State<AddEditTripScreen> {
                   alignLabelWithHint: true,
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 22),
               FilledButton.icon(
                 key: const Key('save_trip_button'),
                 onPressed: _saving ? null : _save,
