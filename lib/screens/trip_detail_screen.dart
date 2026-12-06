@@ -7,6 +7,7 @@ import '../models/packing_progress.dart';
 import '../models/trip.dart';
 import '../models/trip_status.dart';
 import '../services/app_controller.dart';
+import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 import '../widgets/category_filter_bar.dart';
 import '../widgets/confirmation_dialog.dart';
@@ -14,6 +15,7 @@ import '../widgets/empty_state_view.dart';
 import '../widgets/packing_category_icon.dart';
 import '../widgets/packing_item_tile.dart';
 import '../widgets/packing_progress_bar.dart';
+import '../widgets/packing_progress_ring.dart';
 import '../widgets/template_picker_sheet.dart';
 import '../widgets/travel_mode_badge.dart';
 import '../widgets/trip_status_badge.dart';
@@ -346,51 +348,89 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
               children: [
                 Card(
                   child: Padding(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(14),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
-                            Icon(Icons.place, size: 18, color: scheme.primary),
-                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.all(5),
+                              decoration: BoxDecoration(
+                                color: scheme.primaryContainer.withValues(
+                                  alpha: 0.7,
+                                ),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Icon(
+                                Icons.place,
+                                size: 16,
+                                color: scheme.onPrimaryContainer,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 trip.destination,
                                 style: textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w800,
                                 ),
                               ),
                             ),
                             TripStatusBadge(status: status),
                           ],
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 8),
                         Wrap(
                           spacing: 8,
                           runSpacing: 6,
                           children: [
                             TravelModeBadge(mode: trip.travelMode, compact: true),
-                            Chip(
-                              visualDensity: VisualDensity.compact,
-                              label: Text(
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: scheme.secondaryContainer,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
                                 DateFormatter.formatDaysToGo(
                                   trip.startDate,
                                   endDate: trip.endDate,
                                   now: now,
                                 ),
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: scheme.onSecondaryContainer,
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
                             ),
-                            Chip(
-                              visualDensity: VisualDensity.compact,
-                              label: Text(
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: scheme.surfaceContainerLow,
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: scheme.outlineVariant,
+                                ),
+                              ),
+                              child: Text(
                                 '${DateFormatter.formatRange(trip.startDate, trip.endDate)} (${ProgressFormatter.formatDuration(trip.durationDays)})',
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
                           ],
                         ),
                         if (trip.notes.isNotEmpty) ...[
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 8),
                           Text(
                             trip.notes,
                             style: textTheme.bodyMedium?.copyWith(
@@ -398,8 +438,47 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
                             ),
                           ),
                         ],
+                        const SizedBox(height: 10),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainerLow,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Row(
+                            children: [
+                              PackingProgressRing(
+                                progress: summary.progress,
+                                size: 60,
+                                strokeWidth: 6,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Trip packing progress',
+                                      style: textTheme.labelMedium?.copyWith(
+                                        color: scheme.onSurfaceVariant,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    PackingProgressBar(
+                                      progress: summary.progress,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                         if (summary.nextReminder != null) ...[
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 8),
                           Container(
                             key: const Key('trip_reminders_banner'),
                             padding: const EdgeInsets.symmetric(
@@ -408,22 +487,28 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
                             ),
                             decoration: BoxDecoration(
                               color: scheme.secondaryContainer.withValues(
-                                alpha: 0.45,
+                                alpha: 0.55,
                               ),
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(12),
                             ),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 2),
+                                Container(
+                                  padding: const EdgeInsets.all(6),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.sunsetAmber.withValues(
+                                      alpha: 0.2,
+                                    ),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
                                   child: Icon(
                                     Icons.notifications_active_outlined,
                                     size: 16,
                                     color: scheme.onSecondaryContainer,
                                   ),
                                 ),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: 10),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment:
@@ -433,7 +518,7 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
                                         'Next reminder: ${DateFormatter.formatDateTime(summary.nextReminder!.scheduledAt)}',
                                         style: textTheme.bodySmall?.copyWith(
                                           color: scheme.onSecondaryContainer,
-                                          fontWeight: FontWeight.w600,
+                                          fontWeight: FontWeight.w700,
                                         ),
                                       ),
                                       for (var i = 1; i < reminders.length; i++)
@@ -455,18 +540,18 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
                           ),
                         ] else if (status == TripStatus.upcoming &&
                             !widget.controller.settings.remindersEnabled) ...[
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 12),
                           Container(
                             key: const Key('trip_reminders_disabled_banner'),
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 8,
+                              horizontal: 12,
+                              vertical: 10,
                             ),
                             decoration: BoxDecoration(
                               color: scheme.surfaceContainerHighest.withValues(
                                 alpha: 0.55,
                               ),
-                              borderRadius: BorderRadius.circular(10),
+                              borderRadius: BorderRadius.circular(12),
                             ),
                             child: Row(
                               children: [
@@ -488,21 +573,11 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
                             ),
                           ),
                         ],
-                        const SizedBox(height: 14),
-                        Text(
-                          'Trip packing progress',
-                          style: textTheme.labelMedium?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        PackingProgressBar(progress: summary.progress),
                       ],
                     ),
                   ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 10),
                 Row(
                   children: [
                     Expanded(
@@ -523,7 +598,7 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
                   ],
                 ),
                 if (_lists.isNotEmpty) ...[
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 10),
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Row(
@@ -544,10 +619,10 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
                   ),
                 ],
                 if (activeList != null && _searchQuery.trim().isEmpty) ...[
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
                   Card(
                     child: Padding(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(10),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -590,14 +665,14 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 6),
+                          const SizedBox(height: 4),
                           PackingProgressBar(progress: _activeListProgress),
                         ],
                       ),
                     ),
                   ),
                 ],
-                const SizedBox(height: 14),
+                const SizedBox(height: 10),
                 TextField(
                   key: const Key('item_search_field'),
                   controller: _searchController,
@@ -650,16 +725,18 @@ class _TripDetailScreenState extends State<TripDetailScreen> {
                 else
                   for (final entry in grouped.entries) ...[
                     Padding(
-                      padding: const EdgeInsets.only(top: 6, bottom: 8),
+                      padding: const EdgeInsets.only(top: 8, bottom: 8),
                       child: Row(
                         children: [
+                          PackingCategoryDot(category: entry.key, size: 10),
+                          const SizedBox(width: 8),
                           PackingCategoryIcon(category: entry.key),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
                               '${entry.key.label} (${entry.value.where((i) => i.isPacked).length}/${entry.value.length})',
                               style: textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
                           ),

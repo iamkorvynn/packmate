@@ -10,6 +10,8 @@ import 'package:packmate/screens/trip_detail_screen.dart';
 import 'package:packmate/services/app_controller.dart';
 import 'package:packmate/services/notification_scheduler.dart';
 import 'package:packmate/theme/app_theme.dart';
+import 'package:packmate/widgets/packing_category_icon.dart';
+import 'package:packmate/widgets/packing_progress_ring.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 class _FakeScheduler implements NotificationScheduler {
@@ -101,6 +103,7 @@ void main() {
       expect(find.text('Tokyo, Japan'), findsOneWidget);
       expect(find.text('Shinkansen pass ready'), findsOneWidget);
       expect(find.textContaining('Next reminder:'), findsOneWidget);
+      expect(find.byType(PackingProgressRing), findsOneWidget);
 
       await tester.drag(find.byType(ListView), const Offset(0, -350));
       await tester.pump();
@@ -141,6 +144,7 @@ void main() {
       await tester.drag(find.byType(ListView), const Offset(0, -350));
       await tester.pump();
       expect(find.text('T-shirts'), findsOneWidget);
+      expect(find.byType(PackingCategoryDot), findsWidgets);
 
       // Pack all in Clothes category (first Pack all button)
       await tester.ensureVisible(find.text('Pack all').first);
