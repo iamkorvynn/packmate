@@ -5,6 +5,7 @@ import '../models/packing_category.dart';
 import '../models/packing_item.dart';
 import '../models/packing_list.dart';
 import '../services/app_controller.dart';
+import '../theme/app_theme.dart';
 import '../widgets/confirmation_dialog.dart';
 import '../widgets/packing_category_icon.dart';
 
@@ -187,88 +188,136 @@ class _AddEditPackingItemScreenState extends State<AddEditPackingItemScreen> {
                 ),
               ],
               const SizedBox(height: 18),
-              Text(
-                'Category',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Category',
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final category in PackingCategory.values)
+                            ChoiceChip(
+                              avatar: PackingCategoryDot(
+                                category: category,
+                                size: 9,
+                              ),
+                              label: Text(category.label),
+                              selected: _category == category,
+                              onSelected: (_) =>
+                                  setState(() => _category = category),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final category in PackingCategory.values)
-                    ChoiceChip(
-                      avatar: Icon(packingCategoryIcon(category), size: 18),
-                      label: Text(category.label),
-                      selected: _category == category,
-                      onSelected: (_) => setState(() => _category = category),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 18),
-              Text(
-                'Quantity',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
+              const SizedBox(height: 14),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Quantity',
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          IconButton.outlined(
+                            key: const Key('qty_decrement_button'),
+                            tooltip: 'Decrease quantity',
+                            onPressed: () => _stepQuantity(-1),
+                            icon: const Icon(Icons.remove),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: TextFormField(
+                              key: const Key('item_quantity_field'),
+                              controller: _quantityController,
+                              keyboardType: TextInputType.number,
+                              textAlign: TextAlign.center,
+                              validator: (value) {
+                                final parsed = int.tryParse(
+                                  (value ?? '').trim(),
+                                );
+                                if (parsed == null || parsed < 1) {
+                                  return 'Quantity must be at least 1.';
+                                }
+                                return null;
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          IconButton.filled(
+                            key: const Key('qty_increment_button'),
+                            tooltip: 'Increase quantity',
+                            onPressed: () => _stepQuantity(1),
+                            icon: const Icon(Icons.add),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 8),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  IconButton.outlined(
-                    key: const Key('qty_decrement_button'),
-                    tooltip: 'Decrease quantity',
-                    onPressed: () => _stepQuantity(-1),
-                    icon: const Icon(Icons.remove),
+              const SizedBox(height: 14),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Priority',
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final priority in ItemPriority.values)
+                            ChoiceChip(
+                              avatar: Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  color: priority == ItemPriority.essential
+                                      ? AppTheme.sunsetAmber
+                                      : AppTheme.tealPrimary,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              label: Text(priority.label),
+                              selected: _priority == priority,
+                              onSelected: (_) =>
+                                  setState(() => _priority = priority),
+                            ),
+                        ],
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: TextFormField(
-                      key: const Key('item_quantity_field'),
-                      controller: _quantityController,
-                      keyboardType: TextInputType.number,
-                      textAlign: TextAlign.center,
-                      validator: (value) {
-                        final parsed = int.tryParse((value ?? '').trim());
-                        if (parsed == null || parsed < 1) {
-                          return 'Quantity must be at least 1.';
-                        }
-                        return null;
-                      },
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton.outlined(
-                    key: const Key('qty_increment_button'),
-                    tooltip: 'Increase quantity',
-                    onPressed: () => _stepQuantity(1),
-                    icon: const Icon(Icons.add),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 18),
-              Text(
-                'Priority',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                children: [
-                  for (final priority in ItemPriority.values)
-                    ChoiceChip(
-                      label: Text(priority.label),
-                      selected: _priority == priority,
-                      onSelected: (_) => setState(() => _priority = priority),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 22),
               FilledButton.icon(
                 key: const Key('save_item_button'),
                 onPressed: _saving ? null : _save,
