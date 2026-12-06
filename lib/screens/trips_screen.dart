@@ -107,6 +107,8 @@ class _TripsScreenState extends State<TripsScreen> {
             _statusFilter != null ||
             _modeFilter != null;
 
+        final scheme = Theme.of(context).colorScheme;
+
         return Scaffold(
           appBar: AppBar(
             title: const Text('Trips'),
@@ -142,8 +144,14 @@ class _TripsScreenState extends State<TripsScreen> {
                 )
               : Column(
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerLow,
+                        border: Border(
+                          bottom: BorderSide(color: scheme.outlineVariant),
+                        ),
+                      ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
