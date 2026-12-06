@@ -10,6 +10,7 @@ import 'package:packmate/screens/trip_detail_screen.dart';
 import 'package:packmate/services/app_controller.dart';
 import 'package:packmate/services/notification_scheduler.dart';
 import 'package:packmate/theme/app_theme.dart';
+import 'package:packmate/widgets/packing_progress_ring.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 class _FakeScheduler implements NotificationScheduler {
@@ -115,7 +116,10 @@ void main() {
       expect(find.text('In 5 days'), findsOneWidget);
       expect(find.text('1/2 packed'), findsWidgets);
       expect(find.textContaining('Lead-time reminder:'), findsOneWidget);
+      expect(find.byType(PackingProgressRing), findsOneWidget);
+      expect(find.text('Quick Actions'), findsOneWidget);
       expect(find.byKey(const Key('open_next_trip_button')), findsOneWidget);
+      expect(find.byKey(const Key('quick_new_trip_button')), findsOneWidget);
     });
 
     testWidgets('shows disabled reminders message when reminders are turned off', (
