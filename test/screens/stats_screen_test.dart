@@ -8,6 +8,7 @@ import 'package:packmate/screens/stats_screen.dart';
 import 'package:packmate/services/app_controller.dart';
 import 'package:packmate/services/notification_scheduler.dart';
 import 'package:packmate/theme/app_theme.dart';
+import 'package:packmate/widgets/packing_progress_ring.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 class _FakeScheduler implements NotificationScheduler {
@@ -122,6 +123,8 @@ void main() {
       expect(find.text('Total trips'), findsOneWidget);
       expect(find.text('2'), findsOneWidget);
       expect(find.text('50%'), findsOneWidget);
+      expect(find.text('Overall Completion'), findsOneWidget);
+      expect(find.byType(PackingProgressRing), findsOneWidget);
       expect(find.text('Lisbon'), findsOneWidget);
 
       await tester.drag(find.byType(ListView), const Offset(0, -350));

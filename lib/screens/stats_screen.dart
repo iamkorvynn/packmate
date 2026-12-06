@@ -1,10 +1,14 @@
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../models/app_stats.dart';
 import '../models/packing_category.dart';
+import '../models/packing_progress.dart';
 import '../services/app_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/empty_state_view.dart';
 import '../widgets/packing_category_icon.dart';
+import '../widgets/packing_progress_ring.dart';
 import '../widgets/section_header.dart';
 import '../widgets/stat_card.dart';
 
@@ -25,6 +29,10 @@ class StatsScreen extends StatelessWidget {
         final stats = controller.stats;
         final scheme = Theme.of(context).colorScheme;
         final textTheme = Theme.of(context).textTheme;
+        final overallProgress = PackingProgress(
+          packedCount: stats.totalItemsPacked,
+          totalCount: stats.totalItems,
+        );
 
         return Scaffold(
           appBar: AppBar(title: const Text('Stats')),
@@ -75,24 +83,71 @@ class StatsScreen extends StatelessWidget {
                         const SizedBox(width: 12),
                         Expanded(
                           child: StatCard(
-                            icon: Icons.pie_chart_outline,
-                            label: 'Completion',
-                            value: '${stats.overallCompletionPercent}%',
-                            subtitle: 'Overall rate',
+                            icon: Icons.place_outlined,
+                            label: 'Most-visited destination',
+                            value: stats.mostVisitedDestination ?? '—',
+                            subtitle: stats.mostVisitedDestination == null
+                                ? null
+                                : '${stats.mostVisitedDestinationCount} ${stats.mostVisitedDestinationCount == 1 ? 'trip' : 'trips'}',
                             accentColor: scheme.primary,
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 12),
-                    StatCard(
-                      icon: Icons.place_outlined,
-                      label: 'Most-visited destination',
-                      value: stats.mostVisitedDestination ?? '—',
-                      subtitle: stats.mostVisitedDestination == null
-                          ? null
-                          : '${stats.mostVisitedDestinationCount} ${stats.mostVisitedDestinationCount == 1 ? 'trip' : 'trips'}',
-                      accentColor: AppTheme.sunsetAmber,
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: scheme.primaryContainer,
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Text(
+                                      'Packing Efficiency',
+                                      style: textTheme.labelSmall?.copyWith(
+                                        color: scheme.onPrimaryContainer,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    'Overall Completion',
+                                    style: textTheme.titleMedium?.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    '${stats.totalItemsPacked} of ${stats.totalItems} items packed across ${stats.totalTrips} ${stats.totalTrips == 1 ? 'trip' : 'trips'}',
+                                    style: textTheme.bodySmall?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            PackingProgressRing(
+                              progress: overallProgress,
+                              size: 86,
+                              strokeWidth: 8,
+                              subtitle: 'packed',
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                     const SizedBox(height: 22),
                     const SectionHeader(title: 'Items packed by category'),
@@ -123,12 +178,17 @@ class StatsScreen extends StatelessWidget {
                     const SizedBox(height: 10),
                     Card(
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 8,
-                        ),
+                        padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
                         child: Column(
                           children: [
+                            if (stats.monthlyTripCounts.isNotEmpty) ...[
+                              _MonthlyTripBarChart(
+                                months: stats.monthlyTripCounts,
+                              ),
+                              const SizedBox(height: 12),
+                              const Divider(height: 1),
+                              const SizedBox(height: 4),
+                            ],
                             for (final month in stats.monthlyTripCounts)
                               ListTile(
                                 contentPadding: EdgeInsets.zero,
@@ -173,6 +233,115 @@ class StatsScreen extends StatelessWidget {
   }
 }
 
+class _MonthlyTripBarChart extends StatelessWidget {
+  const _MonthlyTripBarChart({required this.months});
+
+  final List<MonthlyTripCount> months;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final maxTrips = months
+        .map((m) => m.tripCount)
+        .fold<int>(1, (a, b) => a > b ? a : b);
+
+    return Column(
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            _LegendDot(color: scheme.primary, label: 'Regular'),
+            const SizedBox(width: 12),
+            const _LegendDot(color: AppTheme.sunsetAmber, label: 'Peak'),
+          ],
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 84,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (final month in months)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.bottomCenter,
+                            child: FractionallySizedBox(
+                              heightFactor: (month.tripCount / maxTrips)
+                                  .clamp(0.15, 1.0),
+                              child: Container(
+                                width: 18,
+                                decoration: BoxDecoration(
+                                  color: month.tripCount == maxTrips
+                                      ? AppTheme.sunsetAmber
+                                      : scheme.primary,
+                                  borderRadius: const BorderRadius.vertical(
+                                    top: Radius.circular(6),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          DateFormat('MMM').format(month.monthStart),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.labelSmall?.copyWith(
+                            color: month.tripCount == maxTrips
+                                ? AppTheme.unpackedWarning
+                                : scheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 10,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _LegendDot extends StatelessWidget {
+  const _LegendDot({required this.color, required this.label});
+
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _CategoryStatRow extends StatelessWidget {
   const _CategoryStatRow({
     required this.category,
@@ -191,10 +360,12 @@ class _CategoryStatRow extends StatelessWidget {
 
     return Row(
       children: [
+        PackingCategoryDot(category: category, size: 8),
+        const SizedBox(width: 8),
         PackingCategoryIcon(category: category, size: 16),
         const SizedBox(width: 10),
         SizedBox(
-          width: 112,
+          width: 104,
           child: Text(
             category.label,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -209,6 +380,9 @@ class _CategoryStatRow extends StatelessWidget {
               value: fraction,
               minHeight: 8,
               backgroundColor: scheme.surfaceContainerHighest,
+              valueColor: AlwaysStoppedAnimation<Color>(
+                AppTheme.categoryColor(category),
+              ),
             ),
           ),
         ),
