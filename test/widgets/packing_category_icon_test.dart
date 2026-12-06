@@ -56,5 +56,25 @@ void main() {
       final iconWidget = tester.widget<Icon>(find.byIcon(Icons.badge));
       expect(iconWidget.size, 26);
     });
+
+    testWidgets('PackingCategoryDot renders category semantic color', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme(),
+          home: const Scaffold(
+            body: PackingCategoryDot(
+              category: PackingCategory.documents,
+              size: 12,
+            ),
+          ),
+        ),
+      );
+
+      final dot = tester.widget<Container>(find.byType(Container));
+      final decoration = dot.decoration! as BoxDecoration;
+      expect(decoration.color, AppTheme.categoryDocuments);
+    });
   });
 }

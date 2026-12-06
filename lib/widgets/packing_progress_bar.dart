@@ -24,7 +24,7 @@ class PackingProgressBar extends StatelessWidget {
         ? AppTheme.packedSuccess
         : progress.isEmpty
         ? scheme.outlineVariant
-        : scheme.secondary;
+        : scheme.primary;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

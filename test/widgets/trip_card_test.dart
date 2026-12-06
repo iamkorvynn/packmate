@@ -155,6 +155,7 @@ void main() {
       );
 
       expect(find.text('Needs packing'), findsNothing);
+      expect(find.text('Ready to go'), findsOneWidget);
       expect(find.text('5/5 packed'), findsOneWidget);
       final card = tester.widget<Card>(find.byType(Card));
       expect(card.shape, isNull);

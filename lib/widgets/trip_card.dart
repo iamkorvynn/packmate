@@ -35,6 +35,8 @@ class TripCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final showWarning = highlightNeedsPacking && progress.needsPacking;
+    final showReady =
+        highlightNeedsPacking && !progress.needsPacking && !progress.isEmpty;
 
     return Card(
       shape: showWarning
@@ -57,6 +59,20 @@ class TripCard extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: scheme.primaryContainer.withValues(alpha: 0.7),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      travelModeIcon(trip.travelMode),
+                      size: 22,
+                      color: scheme.onPrimaryContainer,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -64,7 +80,7 @@ class TripCard extends StatelessWidget {
                         Text(
                           trip.name,
                           style: textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w800,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -72,13 +88,15 @@ class TripCard extends StatelessWidget {
                           children: [
                             Icon(
                               Icons.place_outlined,
-                              size: 15,
+                              size: 14,
                               color: scheme.onSurfaceVariant,
                             ),
                             const SizedBox(width: 4),
                             Expanded(
                               child: Text(
                                 trip.destination,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: textTheme.bodyMedium?.copyWith(
                                   color: scheme.onSurfaceVariant,
                                 ),
@@ -89,9 +107,37 @@ class TripCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  const SizedBox(width: 8),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: scheme.secondaryContainer,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          DateFormatter.formatDaysToGo(
+                            trip.startDate,
+                            endDate: trip.endDate,
+                            now: reference,
+                          ),
+                          style: textTheme.labelSmall?.copyWith(
+                            color: scheme.onSecondaryContainer,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                   if (onEdit != null || onDelete != null)
                     PopupMenuButton<String>(
                       tooltip: 'Trip actions',
+                      padding: EdgeInsets.zero,
                       onSelected: (action) {
                         if (action == 'edit') onEdit?.call();
                         if (action == 'delete') onDelete?.call();
@@ -118,62 +164,10 @@ class TripCard extends StatelessWidget {
                             ),
                           ),
                       ],
-                    )
-                  else
-                    TripStatusBadge(status: status),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  TravelModeBadge(mode: trip.travelMode, compact: true),
-                  if (onEdit != null || onDelete != null)
-                    TripStatusBadge(status: status),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: scheme.secondaryContainer.withValues(alpha: 0.7),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      DateFormatter.formatDaysToGo(
-                        trip.startDate,
-                        endDate: trip.endDate,
-                        now: reference,
-                      ),
-                      style: textTheme.labelSmall?.copyWith(
-                        color: scheme.onSecondaryContainer,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  if (showWarning)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppTheme.unpackedWarning.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        'Needs packing',
-                        style: textTheme.labelSmall?.copyWith(
-                          color: AppTheme.unpackedWarning,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
                     ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               Row(
                 children: [
                   Icon(
@@ -188,10 +182,11 @@ class TripCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
                   Flexible(
                     child: Text(
                       '· ${ProgressFormatter.formatDuration(trip.durationDays)}',
@@ -205,6 +200,74 @@ class TripCard extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               PackingProgressBar(progress: progress),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  TravelModeBadge(mode: trip.travelMode, compact: true),
+                  TripStatusBadge(status: status),
+                  if (showWarning)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.sunsetAmber.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.warning_amber_rounded,
+                            size: 13,
+                            color: AppTheme.unpackedWarning,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Needs packing',
+                            style: textTheme.labelSmall?.copyWith(
+                              color: AppTheme.unpackedWarning,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else if (showReady)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.packedSuccess.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.check_circle_outline,
+                            size: 13,
+                            color: AppTheme.packedSuccess,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Ready to go',
+                            style: textTheme.labelSmall?.copyWith(
+                              color: AppTheme.packedSuccess,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
             ],
           ),
         ),

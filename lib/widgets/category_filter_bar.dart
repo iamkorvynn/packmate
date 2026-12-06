@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/packing_category.dart';
+import 'packing_category_icon.dart';
 
 /// Filter mode for packed status inside a packing list.
 enum PackedFilter {
@@ -72,6 +73,7 @@ class CategoryFilterBar extends StatelessWidget {
               const SizedBox(width: 8),
               for (final category in PackingCategory.values) ...[
                 FilterChip(
+                  avatar: PackingCategoryDot(category: category, size: 8),
                   label: Text(category.label),
                   selected: selectedCategory == category,
                   onSelected: (selected) {

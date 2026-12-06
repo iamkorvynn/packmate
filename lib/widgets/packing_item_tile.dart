@@ -78,25 +78,38 @@ class PackingItemTile extends StatelessWidget {
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
+                            horizontal: 8,
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
                             color: isEssential
                                 ? AppTheme.sunsetAmber.withValues(alpha: 0.16)
                                 : scheme.primaryContainer.withValues(
-                                    alpha: 0.5,
+                                    alpha: 0.55,
                                   ),
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(12),
                           ),
-                          child: Text(
-                            item.priority.label,
-                            style: textTheme.labelSmall?.copyWith(
-                              color: isEssential
-                                  ? AppTheme.unpackedWarning
-                                  : scheme.onPrimaryContainer,
-                              fontWeight: FontWeight.w700,
-                            ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (isEssential) ...[
+                                const Icon(
+                                  Icons.flag_outlined,
+                                  size: 12,
+                                  color: AppTheme.unpackedWarning,
+                                ),
+                                const SizedBox(width: 3),
+                              ],
+                              Text(
+                                item.priority.label,
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: isEssential
+                                      ? AppTheme.unpackedWarning
+                                      : scheme.onPrimaryContainer,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],

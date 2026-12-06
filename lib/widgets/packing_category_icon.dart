@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/packing_category.dart';
+import '../theme/app_theme.dart';
 
 /// Returns the Material icon associated with a [PackingCategory].
 IconData packingCategoryIcon(PackingCategory category) {
@@ -22,7 +23,31 @@ IconData packingCategoryIcon(PackingCategory category) {
   }
 }
 
-/// Compact circular badge icon for a [PackingCategory].
+/// Small semantic color dot used on category headers and pickers.
+class PackingCategoryDot extends StatelessWidget {
+  const PackingCategoryDot({
+    super.key,
+    required this.category,
+    this.size = 10,
+  });
+
+  final PackingCategory category;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: AppTheme.categoryColor(category),
+        shape: BoxShape.circle,
+      ),
+    );
+  }
+}
+
+/// Compact rounded badge icon for a [PackingCategory] tinted with its color.
 class PackingCategoryIcon extends StatelessWidget {
   const PackingCategoryIcon({
     super.key,
@@ -35,17 +60,17 @@ class PackingCategoryIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final color = AppTheme.categoryColor(category);
     return Container(
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: scheme.primaryContainer.withValues(alpha: 0.65),
+        color: color.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Icon(
         packingCategoryIcon(category),
         size: size,
-        color: scheme.onPrimaryContainer,
+        color: color,
       ),
     );
   }
