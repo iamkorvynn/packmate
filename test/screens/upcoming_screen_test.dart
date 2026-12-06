@@ -93,6 +93,8 @@ void main() {
         ),
       );
 
+      expect(find.text('Upcoming Trips'), findsOneWidget);
+      expect(find.text('1 planned'), findsOneWidget);
       expect(find.text('Weekend Ski'), findsOneWidget);
       expect(find.text('Holiday Beach'), findsNothing);
       expect(find.textContaining('packed and ready!'), findsOneWidget);

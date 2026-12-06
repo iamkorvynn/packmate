@@ -52,11 +52,60 @@ class _UpcomingScreenState extends State<UpcomingScreen> {
           appBar: AppBar(title: const Text('Upcoming')),
           body: Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+              Container(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerLow,
+                  border: Border(
+                    bottom: BorderSide(color: scheme.outlineVariant),
+                  ),
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'SCHEDULE',
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: scheme.primary,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 1.0,
+                                ),
+                              ),
+                              Text(
+                                'Upcoming Trips',
+                                style: textTheme.titleLarge?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: scheme.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            '${upcoming.length} planned',
+                            style: textTheme.labelSmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
                     SegmentedButton<int>(
                       segments: const [
                         ButtonSegment(
@@ -84,22 +133,38 @@ class _UpcomingScreenState extends State<UpcomingScreen> {
                         ),
                         decoration: BoxDecoration(
                           color: needPackingCount > 0
-                              ? AppTheme.unpackedWarning.withValues(alpha: 0.12)
+                              ? AppTheme.sunsetAmber.withValues(alpha: 0.14)
                               : AppTheme.packedSuccess.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: needPackingCount > 0
+                                ? AppTheme.sunsetAmber.withValues(alpha: 0.35)
+                                : AppTheme.packedSuccess.withValues(alpha: 0.35),
+                          ),
                         ),
                         child: Row(
                           children: [
-                            Icon(
-                              needPackingCount > 0
-                                  ? Icons.warning_amber_rounded
-                                  : Icons.check_circle_outline,
-                              size: 18,
-                              color: needPackingCount > 0
-                                  ? AppTheme.unpackedWarning
-                                  : AppTheme.packedSuccess,
+                            Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: needPackingCount > 0
+                                    ? AppTheme.sunsetAmber.withValues(alpha: 0.2)
+                                    : AppTheme.packedSuccess.withValues(
+                                        alpha: 0.18,
+                                      ),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Icon(
+                                needPackingCount > 0
+                                    ? Icons.warning_amber_rounded
+                                    : Icons.check_circle_outline,
+                                size: 18,
+                                color: needPackingCount > 0
+                                    ? AppTheme.unpackedWarning
+                                    : AppTheme.packedSuccess,
+                              ),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 10),
                             Expanded(
                               child: Text(
                                 needPackingCount > 0
@@ -107,7 +172,7 @@ class _UpcomingScreenState extends State<UpcomingScreen> {
                                     : 'All ${upcoming.length} upcoming ${upcoming.length == 1 ? 'trip is' : 'trips are'} packed and ready!',
                                 style: textTheme.bodySmall?.copyWith(
                                   color: scheme.onSurface,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ),
