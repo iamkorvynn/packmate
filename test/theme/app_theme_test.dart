@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:packmate/models/packing_category.dart';
 import 'package:packmate/theme/app_theme.dart';
 
 void main() {
@@ -85,8 +86,19 @@ void main() {
 
     test('color constants expose expected travel palette values', () {
       expect(AppTheme.deepTeal, isNot(equals(AppTheme.sunsetAmber)));
+      expect(AppTheme.lightBackground, const Color(0xFFFAF7F0));
       expect(AppTheme.lightBackground, isNot(equals(AppTheme.darkBackground)));
       expect(AppTheme.lightSurface, isNot(equals(AppTheme.darkSurface)));
+    });
+
+    test('categoryColor returns distinct semantic dot colors', () {
+      expect(AppTheme.categoryColor(PackingCategory.clothes), AppTheme.categoryClothes);
+      expect(AppTheme.categoryColor(PackingCategory.toiletries), AppTheme.categoryToiletries);
+      expect(AppTheme.categoryColor(PackingCategory.tech), AppTheme.categoryTech);
+      expect(AppTheme.categoryColor(PackingCategory.documents), AppTheme.categoryDocuments);
+      expect(AppTheme.categoryColor(PackingCategory.medicines), AppTheme.categoryMedicines);
+      expect(AppTheme.categoryColor(PackingCategory.foodAndSnacks), AppTheme.categoryFood);
+      expect(AppTheme.categoryColor(PackingCategory.other), AppTheme.categoryOther);
     });
   });
 }

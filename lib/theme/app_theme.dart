@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/packing_category.dart';
+
 /// Travel-inspired color tokens and Material 3 themes for PackMate.
 ///
-/// Uses deep teal surfaces paired with warm sunset-amber accents.
+/// Pairs deep teal surfaces and warm cream canvas with sunset-amber accents
+/// and semantic category colors, following the Stitch Material 3 Travel design.
 class AppTheme {
   const AppTheme._();
 
@@ -24,14 +27,44 @@ class AppTheme {
   static const Color unpackedWarning = Color(0xFFB45309);
   static const Color packedSuccess = Color(0xFF15803D);
 
-  // Surface tokens
-  static const Color lightBackground = Color(0xFFF5F7F5);
+  // Semantic category dot colors
+  static const Color categoryClothes = Color(0xFF0F6B68);
+  static const Color categoryToiletries = Color(0xFF3B82F6);
+  static const Color categoryTech = Color(0xFF8B5CF6);
+  static const Color categoryDocuments = Color(0xFFE08E26);
+  static const Color categoryMedicines = Color(0xFFEF4444);
+  static const Color categoryFood = Color(0xFF10B981);
+  static const Color categoryOther = Color(0xFF64748B);
+
+  // Warm cream light & deep teal-slate dark surface tokens
+  static const Color lightBackground = Color(0xFFFAF7F0);
   static const Color lightSurface = Color(0xFFFFFFFF);
-  static const Color lightSurfaceVariant = Color(0xFFE6ECEA);
+  static const Color lightSurfaceLow = Color(0xFFF3EFE6);
+  static const Color lightSurfaceVariant = Color(0xFFE5E0D5);
 
   static const Color darkBackground = Color(0xFF091718);
   static const Color darkSurface = Color(0xFF102425);
   static const Color darkSurfaceVariant = Color(0xFF183436);
+
+  /// Returns the semantic color dot associated with [category].
+  static Color categoryColor(PackingCategory category) {
+    switch (category) {
+      case PackingCategory.clothes:
+        return categoryClothes;
+      case PackingCategory.toiletries:
+        return categoryToiletries;
+      case PackingCategory.tech:
+        return categoryTech;
+      case PackingCategory.documents:
+        return categoryDocuments;
+      case PackingCategory.medicines:
+        return categoryMedicines;
+      case PackingCategory.foodAndSnacks:
+        return categoryFood;
+      case PackingCategory.other:
+        return categoryOther;
+    }
+  }
 
   /// Builds the Material 3 light theme with deep teal primary and amber accent.
   static ThemeData lightTheme() {
@@ -47,6 +80,10 @@ class AppTheme {
       secondaryContainer: amberContainer,
       onSecondaryContainer: onAmberContainer,
       surface: lightSurface,
+      surfaceContainerLowest: lightSurface,
+      surfaceContainerLow: lightSurfaceLow,
+      surfaceContainerHighest: lightSurfaceVariant,
+      outlineVariant: const Color(0xFFCFCAC0),
     );
 
     return ThemeData(
@@ -57,6 +94,7 @@ class AppTheme {
         backgroundColor: deepTeal,
         foregroundColor: Colors.white,
         elevation: 0,
+        scrolledUnderElevation: 0,
         centerTitle: false,
       ),
       cardTheme: CardThemeData(
@@ -64,17 +102,27 @@ class AppTheme {
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: lightSurfaceVariant),
+          side: const BorderSide(color: lightSurfaceVariant),
         ),
         margin: EdgeInsets.zero,
       ),
-      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: sunsetAmber,
         foregroundColor: Colors.white,
+        elevation: 2,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: lightSurface,
+        elevation: 0,
+        height: 72,
         indicatorColor: tealContainer,
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            color: selected ? deepTeal : const Color(0xFF4B5B5A),
+          );
+        }),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(
@@ -84,24 +132,66 @@ class AppTheme {
           );
         }),
       ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: deepTeal,
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: deepTeal,
+          side: const BorderSide(color: Color(0xFFC8C2B6)),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          textStyle: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: lightSurface,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFCBD5D3)),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: Color(0xFFD5CFC4)),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFCBD5D3)),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: Color(0xFFD5CFC4)),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: deepTeal, width: 2),
         ),
       ),
       chipTheme: ChipThemeData(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        selectedColor: tealContainer,
+        side: const BorderSide(color: lightSurfaceVariant),
+      ),
+      dividerTheme: const DividerThemeData(
+        color: lightSurfaceVariant,
+        thickness: 1,
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: lightSurface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
   }
@@ -120,6 +210,10 @@ class AppTheme {
       secondaryContainer: const Color(0xFF5A3700),
       onSecondaryContainer: amberContainer,
       surface: darkSurface,
+      surfaceContainerLowest: darkBackground,
+      surfaceContainerLow: darkSurface,
+      surfaceContainerHighest: darkSurfaceVariant,
+      outlineVariant: const Color(0xFF244547),
     );
 
     return ThemeData(
@@ -130,6 +224,7 @@ class AppTheme {
         backgroundColor: darkSurface,
         foregroundColor: Colors.white,
         elevation: 0,
+        scrolledUnderElevation: 0,
         centerTitle: false,
       ),
       cardTheme: CardThemeData(
@@ -141,32 +236,92 @@ class AppTheme {
         ),
         margin: EdgeInsets.zero,
       ),
-      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: sunsetAmber,
-        foregroundColor: Color(0xFF281600),
+        foregroundColor: const Color(0xFF281600),
+        elevation: 2,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
-      navigationBarTheme: const NavigationBarThemeData(
+      navigationBarTheme: NavigationBarThemeData(
         backgroundColor: darkSurface,
+        elevation: 0,
+        height: 72,
         indicatorColor: deepTeal,
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            color: selected ? tealContainer : const Color(0xFF9DB5B4),
+          );
+        }),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return TextStyle(
+            fontSize: 12,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+            color: selected ? tealContainer : const Color(0xFF9DB5B4),
+          );
+        }),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: const Color(0xFF4DB6AC),
+          foregroundColor: const Color(0xFF032322),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: tealContainer,
+          side: const BorderSide(color: Color(0xFF284C4E)),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          textStyle: const TextStyle(fontWeight: FontWeight.w600),
+        ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: darkSurfaceVariant,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: Color(0xFF284C4E)),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: Color(0xFF284C4E)),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: Color(0xFF4DB6AC), width: 2),
         ),
       ),
       chipTheme: ChipThemeData(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        selectedColor: deepTeal,
+        side: const BorderSide(color: darkSurfaceVariant),
+      ),
+      dividerTheme: const DividerThemeData(
+        color: darkSurfaceVariant,
+        thickness: 1,
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: darkSurface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
   }
