@@ -266,6 +266,8 @@ void main() {
       await tester.pump();
 
       expect(find.text('1 day before'), findsWidgets);
+      expect(find.text('Appearance'), findsOneWidget);
+      expect(find.text('PackMate v1.1.0'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
